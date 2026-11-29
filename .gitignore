@@ -1,0 +1,48 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+
+# Local data and trained model artifacts
+backend/modelo_sigo_pataz.pkl
+**/dataset_sigo_pataz_v2_3.csv
+data/raw/
+datasets/private/
+
+# JavaScript dependencies and generated output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Python virtual environments, caches, and compiled files
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs, local databases, and temporary files
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.tmp
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.ipynb_checkpoints/

@@ -1,0 +1,27 @@
+{
+  "fuente_validacion": "Backtesting Campaña 2025 (Entrenamiento 2021-2024: n=1,217 | Prueba 2025: n=283)",
+  "dataset_origen": "dataset_sigo_pataz_v2_3.csv",
+  "metricas_generales": {
+    "registros_entrenamiento": 1217,
+    "registros_prueba_2025": 283,
+    "total_registros": 1500,
+    "mae_estimacion_campo": 26.70,
+    "mae_modelo_ia": 2.92,
+    "reduccion_error_pct": 89.0,
+    "r2_modelo": 0.931,
+    "exactitud_estado_viabilidad_pct": 88.0,
+    "margen_seguridad_p85": 3.91,
+    "cobertura_capacidad_segura_pct": 90.5
+  },
+  "subgrupos_2025": {
+    "aviso_senamhi_nivel_3_o_mas": { "n": 18, "mae_modelo": 7.58, "mae_campo": 54.95, "factor_mejora": 7.2 },
+    "sin_aviso_severo": { "n": 265, "mae_modelo": 2.61, "mae_campo": 24.78 },
+    "sensor_caido_nan": { "n": 27, "mae_modelo": 2.89, "mae_campo": 23.90 },
+    "sensores_completos": { "n": 256, "mae_modelo": 2.93, "mae_campo": 26.99 }
+  },
+  "importancia_grupal_permutacion": {
+    "stock_almacen": 10.39,
+    "ejecucion_gasto": 4.12,
+    "clima_senamhi": 2.51
+  }
+}

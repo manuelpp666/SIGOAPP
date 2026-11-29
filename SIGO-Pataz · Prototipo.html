@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIGO-Pataz · Inteligencia Operativa y Planificación de Metas (POA 2026)</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              primary: '#1A4D3E',
+              dark: '#0A3426',
+              mint: '#E1EEE7',
+              mintLight: '#E8EDE9',
+              lightOnDark: '#E7FFFB',
+              emerald: '#1B6B3A'
+            },
+            alert: {
+              cream: '#FFF4E6',
+              orange: '#F67901',
+              orangeText: '#D77009',
+              red: '#B62F2C'
+            },
+            neutral: {
+              bg: '#F0F1F3',
+              card: '#FFFFFF',
+              border: '#E3E5E7',
+              textMain: '#111F1A',
+              textMuted: '#5A605C'
+            }
+          },
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F0F1F3; color: #111F1A; font-family: 'Inter', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #F0F1F3; }
+    ::-webkit-scrollbar-thumb { background: #C4C9CC; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #1A4D3E; }
+  </style>
+</head>
+<body class="flex h-screen overflow-hidden antialiased select-none">
+
+  <!-- Toast Notifier -->
+  <div id="toast" class="fixed top-5 right-6 z-50 hidden transition-all duration-300">
+    <div class="bg-[#1A4D3E] text-white px-4 py-3 rounded-xl shadow-lg border border-[#C5DACF]/30 flex items-center gap-3">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-[#E7FFFB] shrink-0"></i>
+      <div class="text-xs">
+        <p id="toast-title" class="font-bold">Notificación</p>
+        <p id="toast-msg" class="text-[#E7FFFB] text-[11px]">Mensaje</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. SIDEBAR IZQUIERDO ESTÁNDAR (Fijo, 240px, fondo #FFFFFF, borde derecho 1px #E3E5E7) -->
+  <aside class="w-[240px] min-w-[240px] max-w-[240px] bg-white border-r border-[#E3E5E7] flex flex-col justify-between h-screen sticky top-0 z-20">
+    <div class="p-4 space-y-6">
+      
+      <!-- Encabezado del Sidebar: Logo SP verde #1A4D3E + Título -->
+      <div class="flex items-center gap-3 pb-3 border-b border-[#F0F1F3]">
+        <div class="w-9 h-9 rounded-lg bg-[#1A4D3E] flex items-center justify-center text-white font-bold text-sm shadow-2xs shrink-0">
+          SP
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold text-[#111F1A] leading-tight truncate">SIGO-Pataz</h1>
+          <p class="text-[11px] text-[#5A605C] leading-tight truncate">Asociación Pataz • POA 2026</p>
+        </div>
+      </div>
+
+      <!-- Enlaces de navegación vertical (SaaS moderno sin tarjetas de filtro) -->
+      <nav class="space-y-1">
+        <button onclick="switchTab('resumen')" id="nav-resumen" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold bg-[#1A4D3E] text-white shadow-2xs transition-all">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-white"></i>
+            <span>Resumen General</span>
+          </div>
+        </button>
+
+        <button onclick="switchTab('viabilidad')" id="nav-viabilidad" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#111F1A] hover:bg-[#F0F1F3] transition-all">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="cloud-sun" class="w-4 h-4 text-[#1A4D3E]"></i>
+            <span>Viabilidad y Clima</span>
+          </div>
+        </button>
+
+        <button onclick="switchTab('auditoria')" id="nav-auditoria" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#111F1A] hover:bg-[#F0F1F3] transition-all">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#1A4D3E]"></i>
+            <span>Auditoría de Metas IA</span>
+          </div>
+          <span id="sidebar-badge-audit" class="bg-[#FFF4E6] text-[#D77009] border border-[#F67901]/40 text-[10px] font-bold px-1.5 py-0.2 rounded-full">4</span>
+        </button>
+
+        <button onclick="switchTab('simulador')" id="nav-simulador" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#111F1A] hover:bg-[#F0F1F3] transition-all">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="sliders" class="w-4 h-4 text-[#1A4D3E]"></i>
+            <span>Simulador What-If</span>
+          </div>
+        </button>
+      </nav>
+
+    </div>
+
+    <!-- Pie del Sidebar: Alerta compacta única -->
+    <div class="p-3 border-t border-[#E3E5E7] bg-white">
+      <div class="relative overflow-hidden bg-[#FFF4E6] border border-[#F67901]/30 rounded-lg p-2.5 pl-3">
+        <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-[#F67901]"></div>
+        <div class="flex items-start justify-between gap-1.5">
+          <div class="flex items-start gap-1.5">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-[#B62F2C] shrink-0 mt-0.5"></i>
+            <div>
+              <p class="text-[11px] font-bold text-[#111F1A] leading-tight">Alerta de Almacén P1</p>
+              <p class="text-[10px] text-[#5A605C] leading-tight mt-0.5">Déficit de stock en Pías y Tayabamba</p>
+            </div>
+          </div>
+          <button onclick="openModal('modal-stock')" class="text-[11px] font-bold text-[#B62F2C] hover:underline whitespace-nowrap self-center">Ver ›</button>
+        </div>
+      </div>
+      <div class="mt-2 flex justify-between text-[10px] text-[#5A605C] px-1">
+        <span>COBIT MEA01</span>
+        <span class="font-mono text-[#0A3426]">POA 2026</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 2. ÁREA DE CONTENIDO CON HEADER GLOBAL -->
+  <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+    
+    <!-- BARRA SUPERIOR (HEADER GLOBAL) -->
+    <header class="h-16 min-h-[64px] bg-white border-b border-[#E3E5E7] px-6 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-3">
+        <h2 id="header-title" class="text-base font-bold text-[#111F1A] tracking-tight">Resumen General • Cartera POA 2026</h2>
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0A3426] bg-[#E1EEE7] px-2.5 py-1 rounded-full border border-[#C5DACF]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#1B6B3A] animate-pulse"></span>
+          Conectado: App Campo P1 • ERP SISGEAP • SENAMHI
+        </span>
+      </div>
+
+      <!-- Filtros Globales Funcionales y Perfil -->
+      <div class="flex items-center gap-3">
+        <!-- 1. Base Logística -->
+        <div class="relative flex items-center">
+          <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#5A605C] absolute left-2.5 pointer-events-none"></i>
+          <select id="header-sel-base" onchange="onGlobalFilterChange()" class="h-9 pl-7 pr-6 text-xs font-semibold text-[#111F1A] bg-white border border-[#E3E5E7] rounded-lg focus:outline-none focus:border-[#1A4D3E] cursor-pointer shadow-2xs">
+            <option value="all">Todas las bases</option>
+            <option value="Base Lavasen">Base Lavasen</option>
+            <option value="Base Marañón">Base Marañón</option>
+            <option value="Base Pataz">Base Pataz</option>
+          </select>
+        </div>
+
+        <!-- 2. Eje Estratégico -->
+        <div class="relative flex items-center">
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-[#5A605C] absolute left-2.5 pointer-events-none"></i>
+          <select id="header-sel-eje" onchange="onGlobalFilterChange()" class="h-9 pl-7 pr-6 text-xs font-semibold text-[#111F1A] bg-white border border-[#E3E5E7] rounded-lg focus:outline-none focus:border-[#1A4D3E] cursor-pointer shadow-2xs max-w-[210px] truncate">
+            <option value="all">Todos los ejes</option>
+            <option value="Investigación Agraria">Investigación Agraria</option>
+            <option value="Desarrollo Económico">Desarrollo Económico</option>
+            <option value="Agua y Gobernanza JASS">Agua y Gobernanza JASS</option>
+            <option value="Salud y Nutrición">Salud y Nutrición</option>
+            <option value="Educación e Innovación">Educación e Innovación</option>
+          </select>
+        </div>
+
+        <!-- Botón + Registrar Reporte Campo (App P1) -->
+        <button onclick="openModal('modal-field-report')" class="h-9 px-3.5 bg-[#1A4D3E] hover:bg-[#0A3426] text-white text-xs font-bold rounded-lg transition-all shadow-2xs flex items-center gap-1.5 shrink-0">
+          <i data-lucide="plus" class="w-4 h-4 text-[#E7FFFB]"></i>
+          <span>+ Registrar Reporte Campo</span>
+        </button>
+
+        <!-- 3. Avatar -->
+        <div class="flex items-center gap-2 pl-2 border-l border-[#E3E5E7]">
+          <div class="w-8 h-8 rounded-full bg-[#E1EEE7] border border-[#C5DACF] flex items-center justify-center font-bold text-xs text-[#0A3426] shrink-0">JS</div>
+          <div class="hidden xl:block">
+            <p class="text-xs font-semibold text-[#111F1A] leading-tight">Ing. Juan Silva</p>
+            <p class="text-[10px] text-[#5A605C] leading-tight">Gerencia de Operaciones</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 3. CONTENIDO PRINCIPAL (Padding 24px) -->
+    <main class="flex-1 overflow-y-auto p-6 max-w-7xl w-full mx-auto">
+      
+      <!-- VISTA 1: RESUMEN GENERAL -->
+      <section id="view-resumen" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-[#E3E5E7] rounded-xl p-4 shadow-2xs">
+            <p class="text-xs font-semibold text-[#5A605C]">Ejecución Segura POA</p>
+            <div class="flex items-baseline justify-between mt-1">
+              <h3 id="kpi-safe-pct" class="text-2xl font-bold text-[#111F1A]">84.5%</h3>
+              <span class="text-[10px] font-bold text-[#1B6B3A] bg-[#E1EEE7] px-2 py-0.5 rounded">Protegido</span>
+            </div>
+            <p id="kpi-safe-sub" class="text-[11px] text-[#5A605C] mt-1 truncate">US$ 4.25M de US$ 5.03M protegidos</p>
+          </div>
+
+          <div class="bg-white border border-[#E3E5E7] rounded-xl p-4 shadow-2xs">
+            <p class="text-xs font-semibold text-[#5A605C]">Proyectos Monitoreados</p>
+            <div class="flex items-baseline justify-between mt-1">
+              <h3 id="kpi-count-val" class="text-2xl font-bold text-[#111F1A]">10 de 27</h3>
+              <span class="text-[10px] font-bold text-[#0A3426] bg-[#E8EDE9] px-2 py-0.5 rounded">POA 2026</span>
+            </div>
+            <p id="kpi-count-sub" class="text-[11px] text-[#5A605C] mt-1 truncate">Todos los ejes</p>
+          </div>
+
+          <div class="bg-white border border-[#E3E5E7] rounded-xl p-4 shadow-2xs">
+            <p class="text-xs font-semibold text-[#5A605C]">Stock Almacenes (App P1)</p>
+            <div class="flex items-baseline justify-between mt-1">
+              <h3 id="kpi-stock-val" class="text-2xl font-bold text-[#111F1A]">92%</h3>
+              <span class="text-[10px] font-bold text-[#1B6B3A] bg-[#E1EEE7] px-2 py-0.5 rounded">Inventario</span>
+            </div>
+            <p id="kpi-stock-sub" class="text-[11px] text-[#5A605C] mt-1 truncate">Cobertura promedio en Todas las bases</p>
+          </div>
+
+          <div class="bg-white border border-[#E3E5E7] rounded-xl p-4 shadow-2xs">
+            <p class="text-xs font-semibold text-[#5A605C]">Ahorro por Filtro IA</p>
+            <div class="flex items-baseline justify-between mt-1">
+              <h3 id="kpi-savings-val" class="text-2xl font-bold text-[#1B6B3A]">US$ 289.4k</h3>
+              <span class="text-[10px] font-bold text-[#1B6B3A] bg-[#E1EEE7] px-2 py-0.5 rounded">Evitado</span>
+            </div>
+            <p class="text-[11px] text-[#5A605C] mt-1 truncate">Riesgo climático y desbalance mitigado</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 bg-white border border-[#E3E5E7] rounded-xl p-5 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[#F0F1F3]">
+              <div>
+                <h3 class="text-sm font-bold text-[#111F1A]">Cumplimiento Proyectado (%) por Eje Estratégico</h3>
+                <p class="text-xs text-[#5A605C] mt-0.5">Capacidad de logro seguro de metas ante condiciones de almacén y clima</p>
+              </div>
+              <span id="badge-chart-filter" class="hidden text-[11px] font-bold text-[#0A3426] bg-[#E1EEE7] px-2 py-0.5 rounded">Filtro</span>
+            </div>
+            <div id="chart-horizontal-bars" class="space-y-3 pt-1"></div>
+            <div class="pt-2 border-t border-[#F0F1F3] flex justify-between text-xs text-[#5A605C]">
+              <span>Cartera institucional de 5 ejes estratégicos POA 2026</span>
+              <span class="font-bold text-[#1A4D3E]">Meta Global &gt; 85%</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white border border-[#E3E5E7] rounded-xl p-5 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[#F0F1F3]">
+              <div>
+                <h3 class="text-sm font-bold text-[#111F1A]">Decisiones Gerenciales Prioritarias</h3>
+                <p class="text-xs text-[#5A605C] mt-0.5">Acciones requeridas para el filtro actual</p>
+              </div>
+              <button onclick="switchTab('viabilidad')" class="text-xs font-semibold text-[#1A4D3E] hover:underline flex items-center gap-0.5">
+                Ver tabla <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="overview-decisions-list" class="space-y-2 max-h-[370px] overflow-y-auto pr-1.5 scrollbar-thin"></div>
+            <div class="pt-2 border-t border-[#F0F1F3] flex justify-between text-xs text-[#5A605C]">
+              <span>Priorizado por desvío e impacto</span>
+              <span class="font-semibold text-[#0A3426]">P1 • SISGEAP Conectado</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 2: VIABILIDAD Y CLIMA -->
+      <section id="view-viabilidad" class="space-y-6 hidden">
+        <div class="bg-white border border-[#E3E5E7] rounded-xl shadow-2xs overflow-hidden">
+          <div class="p-3 border-b border-[#E3E5E7] flex justify-between items-center bg-white">
+            <div class="bg-[#E8EDE9] p-1 rounded-lg flex gap-1">
+              <button onclick="setInternalViabFilter('ALL')" id="tab-v-ALL" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-[#111F1A] shadow-2xs">Todos (10)</button>
+              <button onclick="setInternalViabFilter('VIABLE')" id="tab-v-VIABLE" class="px-3 py-1.5 rounded-md text-xs font-semibold text-[#5A605C] hover:text-[#111F1A]">Viables ≥80%</button>
+              <button onclick="setInternalViabFilter('PRECAUCION')" id="tab-v-PRECAUCION" class="px-3 py-1.5 rounded-md text-xs font-semibold text-[#5A605C] hover:text-[#111F1A]">Precaución</button>
+              <button onclick="setInternalViabFilter('RIESGO')" id="tab-v-RIESGO" class="px-3 py-1.5 rounded-md text-xs font-semibold text-[#5A605C] hover:text-[#111F1A]">En Riesgo</button>
+            </div>
+            <span id="lbl-table-status" class="text-xs text-[#5A605C] font-medium hidden sm:inline">Mostrando proyectos</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#F0F1F3]/50 text-[11px] font-bold uppercase text-[#5A605C] border-b border-[#E3E5E7]">
+                  <th class="py-3 px-5">1. Proyecto, Eje y Distrito</th>
+                  <th class="py-3 px-5">2. Stock Almacén P1</th>
+                  <th class="py-3 px-5">3. CLIMA Y AVISOS SENAMHI</th>
+                  <th class="py-3 px-5">4. Índice Viabilidad IA</th>
+                  <th class="py-3 px-5 text-right">5. Decisión Gerencial</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-viabilidad-body" class="divide-y divide-[#E3E5E7] text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 3: AUDITORÍA DE METAS IA -->
+      <section id="view-auditoria" class="space-y-6 hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 bg-white border border-[#E3E5E7] rounded-xl p-5 shadow-2xs space-y-3">
+            <div class="flex justify-between items-center pb-3 border-b border-[#F0F1F3]">
+              <div>
+                <h3 class="text-sm font-bold text-[#111F1A]">Comparativo Normalizado de Cumplimiento (% Meta)</h3>
+                <p class="text-xs text-[#5A605C] mt-0.5">Escala normalizada (0% a 110%) para comparar equitativamente toneladas, metros y niños</p>
+              </div>
+              <span id="badge-audit-count" class="text-[11px] font-bold text-[#1A4D3E] bg-[#E1EEE7] px-2 py-0.5 rounded">Proyectos</span>
+            </div>
+            <div id="audit-chart-bars" class="space-y-3.5 pt-1"></div>
+            <div class="pt-2 border-t border-[#F0F1F3] flex justify-between text-xs text-[#5A605C]">
+              <span>Gris: Campo (100%) | Naranja: Modelo IA | Verde: Capacidad Segura</span>
+              <span class="font-semibold text-[#0A3426]">Tolerancia institucional: 15%</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white border border-[#E3E5E7] rounded-xl p-5 shadow-2xs space-y-4">
+            <div class="pb-3 border-b border-[#F0F1F3]">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#1A4D3E] bg-[#E1EEE7] px-2 py-0.5 rounded">Auditoría y Compromiso</span>
+              <h3 class="text-sm font-bold text-[#111F1A] mt-1">Aprobación Técnica de Compromiso</h3>
+              <p class="text-xs text-[#5A605C] mt-0.5">Valida la meta que se registrará formalmente ante el Comité y MPOWR Envision.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#5A605C] mb-1.5">Seleccionar Proyecto a Auditar:</label>
+              <select id="sel-audit-project" onchange="onAuditProjectSelect(this.value)" class="w-full text-xs font-semibold text-[#111F1A] bg-white border border-[#E3E5E7] rounded-lg p-2.5 focus:outline-none focus:border-[#1A4D3E] cursor-pointer"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-center">
+              <div class="bg-[#F0F1F3] p-2.5 rounded-lg border border-[#E3E5E7]">
+                <span class="text-[10px] font-semibold text-[#5A605C] block">Reportado en Campo</span>
+                <span id="audit-declared-num" class="text-base font-bold text-[#5A605C] mt-0.5 block">100 ton</span>
+              </div>
+              <div class="bg-[#FFF4E6] p-2.5 rounded-lg border border-[#F67901]/30">
+                <span class="text-[10px] font-semibold text-[#D77009] block">Estimado Modelo IA</span>
+                <span id="audit-ia-num" class="text-base font-bold text-[#D77009] mt-0.5 block">78 ton</span>
+              </div>
+            </div>
+
+            <div class="bg-white p-3 rounded-lg border border-[#E3E5E7] space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <label class="font-semibold text-[#111F1A]">Volumen Seguro a Comprometer:</label>
+                <span id="audit-unit-label" class="text-[11px] text-[#5A605C]">(ton)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="number" id="audit-input-safe" class="w-full text-sm font-bold text-[#1A4D3E] bg-[#F0F1F3] border border-[#E3E5E7] rounded-lg px-3 py-2 focus:outline-none focus:border-[#1A4D3E]" value="65">
+                <span id="audit-unit-tag" class="text-xs font-semibold text-[#5A605C]">ton</span>
+              </div>
+              <div class="flex justify-between items-center text-[11px] pt-1">
+                <span class="text-[#5A605C]">Desvío resultante:</span>
+                <span id="audit-dev-tag" class="font-bold text-[#B62F2C]">35.0% (Supera 15%)</span>
+              </div>
+            </div>
+
+            <button onclick="confirmOfficialCommitment()" class="w-full py-2.5 px-4 rounded-lg text-xs font-bold bg-[#1A4D3E] hover:bg-[#0A3426] text-white shadow-sm transition-all flex items-center justify-center gap-2 active:scale-98">
+              <i data-lucide="shield-check" class="w-4 h-4 text-[#E7FFFB]"></i> Confirmar Compromiso Oficial
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 4: SIMULADOR WHAT-IF INTERACTIVO REAL (45% Controles / 55% Proyección) -->
+      <section id="view-simulador" class="space-y-6 hidden">
+        
+        <!-- Banner superior informativo -->
+        <div class="bg-white border border-[#E3E5E7] rounded-xl px-5 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 text-[#5A605C]">
+            <span class="font-semibold text-[#111F1A]">Filtros Activos:</span>
+            <span id="sim-base-tag" class="bg-[#E8EDE9] text-[#0A3426] px-2 py-0.5 rounded font-medium">Todas las bases</span>
+            <span>•</span>
+            <span id="sim-eje-tag" class="bg-[#E8EDE9] text-[#0A3426] px-2 py-0.5 rounded font-medium">Todos los ejes</span>
+          </div>
+          <div class="text-[11px] text-[#5A605C]">
+            Motor IA: Cruzando stock real en almacenes P1 con pronóstico bio-climático a 30 días
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          
+          <!-- COLUMNA IZQUIERDA — "Configuración de Escenario Gerencial" (45% -> 5 cols) -->
+          <div class="lg:col-span-5 bg-white border border-[#E3E5E7] rounded-xl p-5 shadow-2xs space-y-4 flex flex-col justify-between">
+            <div class="space-y-3.5">
+              <div class="pb-3 border-b border-[#F0F1F3]">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#1A4D3E] bg-[#E1EEE7] px-2 py-0.5 rounded">Configuración</span>
+                <h3 class="text-sm font-bold text-[#111F1A] mt-1">Configuración de Escenario Gerencial</h3>
+                <p class="text-xs text-[#5A605C] mt-0.5">Define las variables operativas y climáticas para modelar la decisión.</p>
+              </div>
+
+              <!-- 1. Selector Base Logística de Origen -->
+              <div class="space-y-1">
+                <label class="text-xs font-semibold text-[#111F1A] block">1. Base Logística de Origen:</label>
+                <select id="sim-input-base" onchange="onSimParamModified()" class="w-full text-xs font-semibold text-[#111F1A] bg-white border border-[#E3E5E7] rounded-lg p-2.5 focus:outline-none focus:border-[#1A4D3E] cursor-pointer">
+                  <option value="Base Lavasen">Base Lavasen (Chugay / Cochorco)</option>
+                  <option value="Base Marañón">Base Marañón (Tayabamba / Chuquitambo)</option>
+                  <option value="Base Pataz">Base Pataz (Campamento / Pías / Huaylillas)</option>
+                </select>
+              </div>
+
+              <!-- 2. Selector Objetivo de Simulación -->
+              <div class="space-y-1">
+                <label class="text-xs font-semibold text-[#111F1A] block">2. Objetivo de Simulación:</label>
+                <select id="sim-input-objetivo" onchange="onSimParamModified()" class="w-full text-xs font-semibold text-[#111F1A] bg-white border border-[#E3E5E7] rounded-lg p-2.5 focus:outline-none focus:border-[#1A4D3E] cursor-pointer">
+                  <option value="Reasignar excedentes de almacén (Ampliar cobertura)">Reasignar excedentes de almacén (Ampliar cobertura)</option>
+                  <option value="Mitigar riesgo climático SENAMHI (Rescate de campaña)">Mitigar riesgo climático SENAMHI (Rescate de campaña)</option>
+                  <option value="Cubrir déficit crítico de stock (Traslado entre bases)">Cubrir déficit crítico de stock (Traslado entre bases)</option>
+                </select>
+              </div>
+
+              <!-- 3. Slider 1 — Excedente de Insumos (0% a 30%) -->
+              <div class="space-y-1.5 bg-[#F0F1F3]/50 p-3 rounded-lg border border-[#E3E5E7]">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold text-[#111F1A]">3. Excedente de Insumos a Movilizar:</span>
+                  <span id="sim-lbl-exc" class="font-bold text-[#1A4D3E] text-sm">15%</span>
+                </div>
+                <input type="range" id="sim-rng-exc" min="0" max="30" step="5" value="15" oninput="onSimSliderExc(this.value)" class="w-full accent-[#1A4D3E] cursor-pointer">
+                <div class="flex justify-between text-[10px] text-[#5A605C]"><span>0%</span><span>15% (Recomendado)</span><span>30% (Tope)</span></div>
+              </div>
+
+              <!-- 4. Slider 2 — Presupuesto Contingencia / Flete Rural (US$ 0 a 50k) -->
+              <div class="space-y-1.5 bg-[#F0F1F3]/50 p-3 rounded-lg border border-[#E3E5E7]">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold text-[#111F1A]">4. Flete Rural / Contingencia:</span>
+                  <span id="sim-lbl-flete" class="font-bold text-[#1A4D3E] text-sm">US$ 10,000</span>
+                </div>
+                <input type="range" id="sim-rng-flete" min="0" max="50000" step="5000" value="10000" oninput="onSimSliderFlete(this.value)" class="w-full accent-[#1A4D3E] cursor-pointer">
+                <div class="flex justify-between text-[10px] text-[#5A605C]"><span>US$ 0</span><span>US$ 25,000</span><span>US$ 50,000</span></div>
+              </div>
+
+              <!-- 5. Selector Escenario Climático SENAMHI (30 días) -->
+              <div class="space-y-1.5">
+                <label class="text-xs font-semibold text-[#111F1A] block">5. Escenario Climático SENAMHI (30 días):</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <button onclick="setSimClimateBtn('Normal')" id="sbtn-c-Normal" class="p-2 rounded-lg text-center text-xs font-semibold bg-[#E1EEE7] border border-[#1A4D3E] text-[#0A3426]">Normal</button>
+                  <button onclick="setSimClimateBtn('Heladas (-2°C)')" id="sbtn-c-Heladas (-2°C)" class="p-2 rounded-lg text-center text-xs font-semibold bg-white border border-[#E3E5E7] text-[#5A605C]">Heladas (-2°C)</button>
+                  <button onclick="setSimClimateBtn('Lluvias e interrupción vial')" id="sbtn-c-Lluvias e interrupción vial" class="p-2 rounded-lg text-center text-xs font-semibold bg-white border border-[#E3E5E7] text-[#5A605C]">Lluvias y vías</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. Botones de acción al pie del formulario -->
+            <div class="pt-3 border-t border-[#F0F1F3] flex items-center gap-3">
+              <button onclick="resetSimParams()" class="px-3.5 py-2.5 rounded-lg border border-[#E3E5E7] bg-white text-xs font-semibold text-[#5A605C] hover:text-[#111F1A] hover:bg-[#F0F1F3] transition-colors">
+                Restablecer
+              </button>
+              <button onclick="executeSimAI()" id="btn-exec-sim" class="flex-1 py-2.5 px-4 rounded-lg text-xs font-bold bg-[#1A4D3E] hover:bg-[#0A3426] text-white shadow-sm transition-all flex items-center justify-center gap-2 active:scale-98">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current text-[#E7FFFB]"></i>
+                <span id="btn-exec-text">Ejecutar Simulación IA</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- COLUMNA DERECHA — "Proyección y Comparativa de Impacto" (55% -> 7 cols) -->
+          <div class="lg:col-span-7 space-y-5 flex flex-col justify-between">
+            <div class="bg-white border border-[#E3E5E7] rounded-xl p-5 shadow-2xs space-y-4">
+              
+              <!-- Etiqueta ámbar si está modificado -->
+              <div id="sim-modified-banner" class="hidden p-2.5 bg-[#FFF4E6] border border-[#F67901]/40 rounded-lg items-center justify-between text-xs text-[#D77009]">
+                <span class="font-semibold flex items-center gap-1.5">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-[#D77009]"></i> Parámetros modificados • Haz clic en "Ejecutar Simulación IA"
+                </span>
+                <span class="text-[10px] font-mono bg-white px-2 py-0.5 rounded border border-[#F67901]/30">Pendiente</span>
+              </div>
+
+              <!-- 1. Encabezado con Proyecto Priorizado Recomendado -->
+              <div class="pb-3 border-b border-[#F0F1F3]">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#0A3426] bg-[#E1EEE7] px-2 py-0.5 rounded">Proyecto Priorizado Recomendado</span>
+                  <span id="sim-res-distrito-eje" class="text-[11px] font-semibold text-[#1B6B3A] bg-[#E1EEE7] px-2 py-0.5 rounded-full">Chuquitambo • Desarrollo Económico</span>
+                </div>
+                <h3 id="sim-res-proy" class="text-base font-bold text-[#111F1A] mt-1.5">Ampliación Riego Tecnificado Palta Hass</h3>
+                <p id="sim-res-accion" class="text-xs font-semibold text-[#1A4D3E] mt-0.5">Sumar 12 a 18 parcelas adicionales con excedente de tubería 2" HDPE</p>
+                <p id="sim-res-justif" class="text-[11px] text-[#5A605C] mt-1 leading-relaxed">Aprovechamiento directo de 1,800 m de tubería ociosa en Almacén Marañón con radiación solar óptima.</p>
+              </div>
+
+              <!-- 2. Tarjetas Comparativas Situación Actual vs Escenario Simulado -->
+              <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 bg-[#F0F1F3]/60 border border-[#E3E5E7] rounded-lg space-y-1">
+                  <span class="text-[10px] font-bold uppercase text-[#5A605C] block">Riesgo Climático / Operativo</span>
+                  <div class="flex items-center justify-between text-xs pt-0.5">
+                    <span id="sim-c-riesgo-act" class="text-[#B62F2C] line-through font-semibold">42% (Alto)</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-[#5A605C]"></i>
+                    <span id="sim-c-riesgo-sim" class="text-[#1B6B3A] font-bold">8% (Controlado)</span>
+                  </div>
+                </div>
+
+                <div class="p-3 bg-[#F0F1F3]/60 border border-[#E3E5E7] rounded-lg space-y-1">
+                  <span class="text-[10px] font-bold uppercase text-[#5A605C] block">Ahorro Neto Protegido</span>
+                  <div class="flex items-baseline justify-between pt-0.5">
+                    <span id="sim-c-ahorro-neto" class="text-lg font-bold text-[#1B6B3A]">US$ 41,500</span>
+                    <span id="sim-c-flete-desc" class="text-[10px] text-[#5A605C]">(-US$ 10k flete)</span>
+                  </div>
+                </div>
+
+                <div class="p-3 bg-[#F0F1F3]/60 border border-[#E3E5E7] rounded-lg space-y-1">
+                  <span class="text-[10px] font-bold uppercase text-[#5A605C] block">Alcance Social Adicional</span>
+                  <span id="sim-c-familias" class="text-base font-bold text-[#1A4D3E] block pt-0.5">+18 familias</span>
+                  <span class="text-[10px] text-[#5A605C]">Cobertura directa ampliada en parcelas</span>
+                </div>
+
+                <div class="p-3 bg-[#F0F1F3]/60 border border-[#E3E5E7] rounded-lg space-y-1">
+                  <span class="text-[10px] font-bold uppercase text-[#5A605C] block">Tiempo de Ejecución</span>
+                  <span id="sim-c-dias" class="text-base font-bold text-[#111F1A] block pt-0.5">15 días hábiles</span>
+                  <span class="text-[10px] text-[#5A605C]">Con cuadrillas locales y flete P1</span>
+                </div>
+              </div>
+
+              <!-- 3. Botón al pie: Guardar Escenario en Bitácora -->
+              <div class="pt-2 flex justify-end">
+                <button onclick="saveSimScenarioToLog()" class="px-3.5 py-2 rounded-lg bg-white border border-[#1A4D3E] text-[#1A4D3E] hover:bg-[#E1EEE7]/40 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs">
+                  <i data-lucide="bookmark-plus" class="w-4 h-4 text-[#1A4D3E]"></i> Guardar Escenario en Bitácora
+                </button>
+              </div>
+            </div>
+
+            <!-- Mini-tabla inferior: Escenarios Guardados para el Comité -->
+            <div class="bg-white border border-[#E3E5E7] rounded-xl p-4 shadow-2xs space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold text-[#111F1A] uppercase tracking-wider">Escenarios Guardados para el Comité de Coordinación</h4>
+                <span id="sim-log-count" class="text-[11px] text-[#5A605C]">1 de 3 guardados</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-[#F0F1F3]/60 text-[10px] font-bold uppercase text-[#5A605C] border-b border-[#E3E5E7]">
+                      <th class="py-2 px-2.5">Código / Escenario</th>
+                      <th class="py-2 px-2.5">Proyecto Focal</th>
+                      <th class="py-2 px-2.5">Ahorro Neto</th>
+                      <th class="py-2 px-2.5">Impacto</th>
+                      <th class="py-2 px-2.5 text-right">Riesgo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sim-log-tbody" class="divide-y divide-[#E3E5E7]">
+                    <tr class="hover:bg-[#F0F1F3]/40 transition-colors">
+                      <td class="py-2 px-2.5 font-semibold text-[#111F1A]"><span class="font-mono text-[10px] text-[#1A4D3E] block">ESC-01</span>Normal • Marañón (15%)</td>
+                      <td class="py-2 px-2.5 text-[#5A605C]">Riego Tecnificado Palta Hass (Chuquitambo)</td>
+                      <td class="py-2 px-2.5 font-bold text-[#1B6B3A]">US$ 32,400</td>
+                      <td class="py-2 px-2.5 text-[#1A4D3E] font-medium">+12 familias</td>
+                      <td class="py-2 px-2.5 text-right font-semibold text-[#0A3426]">4% (Bajo)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- PANEL LATERAL DESLIZABLE (DRAWER) -->
+  <div id="drawer-container" class="fixed inset-0 z-50 overflow-hidden hidden">
+    <div onclick="closeDrawer()" class="absolute inset-0 bg-black/30 backdrop-blur-2xs"></div>
+    <div class="absolute inset-y-0 right-0 max-w-full flex pl-10">
+      <div class="w-screen max-w-md bg-white border-l border-[#E3E5E7] shadow-xl flex flex-col justify-between">
+        <div class="p-5 border-b border-[#E3E5E7] flex justify-between items-start">
+          <div>
+            <span id="drw-id" class="text-[10px] font-bold uppercase tracking-wider text-[#1A4D3E] bg-[#E1EEE7] px-2 py-0.5 rounded">PRJ-01</span>
+            <h3 id="drw-title" class="text-base font-bold text-[#111F1A] mt-1.5 leading-snug">Proyecto</h3>
+            <p id="drw-sub" class="text-xs text-[#5A605C] mt-0.5">Distrito • Base</p>
+          </div>
+          <button onclick="closeDrawer()" class="p-1 rounded-lg text-[#5A605C] hover:bg-[#F0F1F3]"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="p-5 space-y-4 overflow-y-auto text-xs text-[#111F1A]">
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="p-2.5 rounded-lg bg-[#F0F1F3] border border-[#E3E5E7]"><span class="text-[10px] text-[#5A605C] block">Viabilidad</span><span id="drw-viab" class="text-lg font-bold text-[#1A4D3E] block mt-0.5">94%</span></div>
+            <div class="p-2.5 rounded-lg bg-[#F0F1F3] border border-[#E3E5E7]"><span class="text-[10px] text-[#5A605C] block">Stock P1</span><span id="drw-stock" class="text-lg font-bold text-[#1A4D3E] block mt-0.5">100%</span></div>
+            <div class="p-2.5 rounded-lg bg-[#F0F1F3] border border-[#E3E5E7]"><span class="text-[10px] text-[#5A605C] block">Desviación</span><span id="drw-dev" class="text-lg font-bold text-[#B62F2C] block mt-0.5">35%</span></div>
+          </div>
+          <div class="p-3.5 rounded-lg border border-[#E3E5E7] bg-white space-y-1">
+            <p class="font-bold text-[#1A4D3E] flex items-center gap-1.5"><i data-lucide="boxes" class="w-4 h-4"></i> Disponibilidad en Almacén P1</p>
+            <p id="drw-stock-label" class="font-semibold text-[#111F1A]">100% disponible</p>
+            <p id="drw-stock-detail" class="text-[11px] text-[#5A605C]">Detalle insumos</p>
+          </div>
+          <!-- Desglose de Inferencia Machine Learning (.pkl) -->
+          <div class="p-3.5 rounded-lg border border-[#E3E5E7] bg-white space-y-2">
+            <div class="flex items-center justify-between">
+              <p class="font-bold text-[#1A4D3E] flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Inferencia ML (scikit-learn 1.6.1)</p>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#E1EEE7] text-[#0A3426]">p85 = 3.91%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
+              <div class="p-2 rounded bg-[#F0F1F3]/60 border border-[#E3E5E7]">
+                <span class="text-[10px] text-[#5A605C] block">Proyección IA</span>
+                <span id="drw-ml-pred" class="font-bold text-[#111F1A] text-sm">84.5%</span>
+              </div>
+              <div class="p-2 rounded bg-[#E1EEE7]/50 border border-[#C5DACF]">
+                <span class="text-[10px] text-[#0A3426] block">Capacidad Segura</span>
+                <span id="drw-ml-safe" class="font-bold text-[#1B6B3A] text-sm">80.6%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-lg border border-[#E3E5E7] bg-white space-y-1">
+            <p class="font-bold text-[#1A4D3E] flex items-center gap-1.5"><i data-lucide="cloud-sun" class="w-4 h-4"></i> Clima Oficial SENAMHI (API v1.2.0)</p>
+            <p id="drw-climate-status" class="font-semibold text-[#111F1A]">Alerta heladas</p>
+            <p id="drw-climate-detail" class="text-[11px] text-[#5A605C]">Detalle clima</p>
+          </div>
+          <div class="p-3.5 rounded-lg border bg-[#E1EEE7] border-[#C5DACF] text-xs space-y-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider block text-[#0A3426]">Decisión Gerencial Recomendada</span>
+            <p id="drw-decision" class="font-bold text-xs text-[#0A3426]">Postergar 25 días</p>
+            <p id="drw-decision-sub" class="text-[11px] text-[#5A605C]">Capacidad segura fijada en 65 ton.</p>
+          </div>
+        </div>
+
+        <div class="p-4 bg-white border-t border-[#E3E5E7] flex justify-end gap-2.5">
+          <button onclick="closeDrawer()" class="px-3.5 py-2 rounded-lg border border-[#E3E5E7] text-xs font-semibold text-[#5A605C] bg-white">Cerrar</button>
+          <button onclick="approveDrawerDecision()" class="px-4 py-2 rounded-lg bg-[#1A4D3E] text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#E7FFFB]"></i> Aprobar Decisión
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ALERTA DE STOCK P1 -->
+  <div id="modal-stock" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-[#E3E5E7] shadow-xl overflow-hidden">
+      <div class="bg-[#FFF4E6] border-b border-[#F67901]/30 p-4 relative">
+        <div class="absolute left-0 top-0 bottom-0 w-[4px] bg-[#F67901]"></div>
+        <div class="flex justify-between items-center pl-2">
+          <h3 class="text-sm font-bold text-[#111F1A] flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-[#B62F2C]"></i> Déficit Crítico en Almacenes P1 (2 Insumos)
+          </h3>
+          <button onclick="closeModal('modal-stock')"><i data-lucide="x" class="w-4 h-4 text-[#5A605C]"></i></button>
+        </div>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs">
+        <div class="p-3.5 rounded-xl border border-[#B62F2C]/30 bg-[#FFF4E6]/50 space-y-1">
+          <div class="flex justify-between font-bold text-[#B62F2C]"><span>1. Cemento Portland Tipo MS • Pataz (Pías)</span><span>Déficit 35%</span></div>
+          <p class="text-[#5A605C]">Faltan 80 bolsas para canal JASS Pías. La vía Chagual-Pías presenta derrumbes activos.</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-[#B62F2C]/30 bg-[#FFF4E6]/50 space-y-1">
+          <div class="flex justify-between font-bold text-[#B62F2C]"><span>2. Sulfato Ferroso • Marañón (Tayabamba)</span><span>Déficit 30%</span></div>
+          <p class="text-[#5A605C]">Stock cubre 210 de 300 niños. El lote de reposición está en tránsito por la microrred.</p>
+        </div>
+      </div>
+      <div class="p-4 bg-[#F0F1F3]/60 border-t border-[#E3E5E7] flex justify-end">
+        <button onclick="closeModal('modal-stock')" class="px-4 py-2 bg-[#1A4D3E] text-white text-xs font-bold rounded-xl">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE REPORTE DE CAMPO (APP P1) -->
+  <div id="modal-field-report" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-[#E3E5E7] shadow-2xl overflow-hidden">
+      <div class="bg-[#1A4D3E] text-white p-4 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-[#E1EEE7] text-[#0A3426] px-2 py-0.5 rounded">App Campo P1</span>
+          <h3 class="text-sm font-bold text-white mt-1">Registrar Reporte de Campo</h3>
+        </div>
+        <button onclick="closeModal('modal-field-report')"><i data-lucide="x" class="w-5 h-5 text-white/80"></i></button>
+      </div>
+      <form onsubmit="handleFieldReportSubmit(event)" class="p-5 space-y-4 text-xs text-[#111F1A]">
+        <div>
+          <label class="block font-bold mb-1">Proyecto del POA 2026:</label>
+          <select id="modal-field-project" class="w-full h-9 px-2.5 font-semibold bg-[#F0F1F3]/50 border border-[#E3E5E7] rounded-lg">
+            <option value="PRJ-01">PRJ-01 • Siembra Papa Nativa (Base Lavasen)</option>
+            <option value="PRJ-02">PRJ-02 • Producción Semilla Certificada (Base Lavasen)</option>
+            <option value="PRJ-03">PRJ-03 • Riego Tecnificado Palta Hass (Base Marañón)</option>
+            <option value="PRJ-04">PRJ-04 • Apicultura y Cosecha de Miel (Base Pataz)</option>
+            <option value="PRJ-05">PRJ-05 • Mejoramiento Canal JASS (Base Pataz)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 bg-[#F0F1F3]/40 border border-[#E3E5E7] rounded-xl space-y-1">
+            <label class="block font-bold">Meta Reportada:</label>
+            <input type="number" id="modal-field-meta" value="100" class="w-full h-8 px-2 font-bold bg-white border border-[#E3E5E7] rounded-lg" required />
+          </div>
+          <div class="p-3 bg-[#F0F1F3]/40 border border-[#E3E5E7] rounded-xl space-y-1">
+            <label class="block font-bold">Stock Almacén P1 (%):</label>
+            <input type="number" id="modal-field-stock" value="85" min="0" max="150" class="w-full h-8 px-2 font-bold bg-white border border-[#E3E5E7] rounded-lg" required />
+          </div>
+        </div>
+        <div class="p-3 bg-[#FFF4E6] border-l-3 border-[#F67901] rounded text-[11px]">
+          Inferencia en vivo con <strong>modelo_sigo_pataz.pkl</strong> y clima SENAMHI oficial.
+        </div>
+        <div class="pt-2 border-t border-[#E3E5E7] flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-field-report')" class="px-3.5 py-2 border border-[#E3E5E7] text-xs font-semibold rounded-lg bg-white">Cancelar</button>
+          <button type="submit" class="px-4 py-2 bg-[#1A4D3E] text-white text-xs font-bold rounded-lg flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sincronizar y Auditar con IA</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    var PROJECTS = [
+      { id: 'PRJ-01', name: 'Siembra Papa Nativa', eje: 'Investigación Agraria', base: 'Base Lavasen', district: 'Chugay', stockP1: 100, stockLabel: '100% disponible (450 sacos NPK)', stockItems: '450 sacos NPK + semilla papa', climateSENAMHI: 'Alerta heladas (-2°C)', climateDetail: 'Estación PISCO: riesgo 84% de helada', viabilityScore: 34, viabilityStatus: 'En Riesgo', viabilityColor: 'rojo', declared: 100, iaEstimate: 78, safeCapacity: 65, unit: 'ton', deviation: 35.0, budgetUSD: 320000, savingsAvoidedUSD: 48500, families: 85, decision: 'Postergar siembra 25 días' },
+      { id: 'PRJ-02', name: 'Producción Semilla Certificada', eje: 'Investigación Agraria', base: 'Base Lavasen', district: 'Cochorco', stockP1: 115, stockLabel: '115% disponible (Superávit semilla)', stockItems: 'Semilla pre-básica INIA', climateSENAMHI: 'Nublado estable', climateDetail: 'Sin incidencias térmicas', viabilityScore: 89, viabilityStatus: 'Viable', viabilityColor: 'verde', declared: 80, iaEstimate: 74, safeCapacity: 72, unit: 'ton', deviation: 10.0, budgetUSD: 280000, savingsAvoidedUSD: 24000, families: 60, decision: 'Aprobar multiplicación con lote adicional' },
+      { id: 'PRJ-03', name: 'Riego Tecnificado Palta Hass', eje: 'Desarrollo Económico', base: 'Base Marañón', district: 'Chuquitambo', stockP1: 115, stockLabel: '115% disponible (Excedente tubería 2")', stockItems: '1,800 m tubería HDPE 2"', climateSENAMHI: 'Seco favorable', climateDetail: 'Radiación 6.2 kWh/m², cero lluvia', viabilityScore: 94, viabilityStatus: 'Viable', viabilityColor: 'verde', declared: 120, iaEstimate: 118, safeCapacity: 115, unit: 'ha', deviation: 4.2, budgetUSD: 680000, savingsAvoidedUSD: 32400, families: 120, decision: 'Aprobar y sumar 12 parcelas' },
+      { id: 'PRJ-04', name: 'Apicultura y Cosecha de Miel', eje: 'Desarrollo Económico', base: 'Base Pataz', district: 'Huaylillas', stockP1: 95, stockLabel: '95% disponible (Cajas y trajes OK)', stockItems: 'Colmenas Langstroth', climateSENAMHI: 'Templado seco', climateDetail: 'Floración de eucalipto óptima', viabilityScore: 91, viabilityStatus: 'Viable', viabilityColor: 'verde', declared: 45, iaEstimate: 36, safeCapacity: 34, unit: 'ton', deviation: 24.4, budgetUSD: 310000, savingsAvoidedUSD: 18500, families: 55, decision: 'Aprobar entrega de colmenas nucleadas' },
+      { id: 'PRJ-05', name: 'Mejoramiento Canal JASS', eje: 'Agua y Gobernanza JASS', base: 'Base Pataz', district: 'Pías', stockP1: 65, stockLabel: '65% disponible (Faltan 80 bolsas cemento)', stockItems: 'Cemento MS con quiebre', climateSENAMHI: 'Lluvias intensas en ruta', climateDetail: 'Derrumbes en vía Chagual-Pías', viabilityScore: 52, viabilityStatus: 'Precaución', viabilityColor: 'naranja', declared: 3200, iaEstimate: 2650, safeCapacity: 2400, unit: 'm', deviation: 25.0, budgetUSD: 590000, savingsAvoidedUSD: 42000, families: 240, decision: 'Reprogramar vaciado hasta apertura vial' },
+      { id: 'PRJ-06', name: 'Ampliación Agua Potable Rural', eje: 'Agua y Gobernanza JASS', base: 'Base Marañón', district: 'Tayabamba', stockP1: 88, stockLabel: '88% disponible (Tubería PVC completa)', stockItems: 'Tubería PVC C-10', climateSENAMHI: 'Lluvias moderadas', climateDetail: 'Caudal de manantial estable', viabilityScore: 74, viabilityStatus: 'Precaución', viabilityColor: 'naranja', declared: 15, iaEstimate: 12, safeCapacity: 11, unit: 'sistemas', deviation: 26.7, budgetUSD: 480000, savingsAvoidedUSD: 28000, families: 310, decision: 'Priorizar zanjeo en sectores secos' },
+      { id: 'PRJ-07', name: 'Control Anemia Infantil (<36m)', eje: 'Salud y Nutrición', base: 'Base Marañón', district: 'Tayabamba', stockP1: 70, stockLabel: '70% disponible (Déficit sulfato)', stockItems: 'Gotas sulfato en tránsito', climateSENAMHI: 'Derrumbes limitan acceso', climateDetail: 'Vías vecinales bloqueadas', viabilityScore: 46, viabilityStatus: 'En Riesgo', viabilityColor: 'rojo', declared: 300, iaEstimate: 220, safeCapacity: 205, unit: 'niños', deviation: 31.7, budgetUSD: 520000, savingsAvoidedUSD: 35000, families: 300, decision: 'Redistribuir stock desde Centro de Salud' },
+      { id: 'PRJ-08', name: 'Telemedicina y Salud Materna', eje: 'Salud y Nutrición', base: 'Base Lavasen', district: 'Chugay', stockP1: 100, stockLabel: '100% disponible (Kits médicos completos)', stockItems: 'Monitores fetales y antenas', climateSENAMHI: 'Sin alerta climática', climateDetail: 'Conectividad satelital 100%', viabilityScore: 95, viabilityStatus: 'Viable', viabilityColor: 'verde', declared: 180, iaEstimate: 175, safeCapacity: 175, unit: 'atenciones', deviation: 2.8, budgetUSD: 440000, savingsAvoidedUSD: 15000, families: 180, decision: 'Ejecutar teleconsultas según calendario' },
+      { id: 'PRJ-09', name: 'Becas y Biohuertos Escolares', eje: 'Educación e Innovación', base: 'Base Pataz', district: 'Pataz', stockP1: 105, stockLabel: '105% disponible (Mallas y semillas OK)', stockItems: 'Malla raschel 80% + herramientas', climateSENAMHI: 'Templado favorable', climateDetail: 'Condición ideal para huertos', viabilityScore: 92, viabilityStatus: 'Viable', viabilityColor: 'verde', declared: 250, iaEstimate: 240, safeCapacity: 235, unit: 'alumnos', deviation: 6.0, budgetUSD: 710000, savingsAvoidedUSD: 25000, families: 250, decision: 'Iniciar entrega de kits y módulos' },
+      { id: 'PRJ-10', name: 'Aulas Digitales Rurales Rurana', eje: 'Educación e Innovación', base: 'Base Marañón', district: 'Chuquitambo', stockP1: 100, stockLabel: '100% disponible (Tablets y paneles listos)', stockItems: 'Tablets educativas + solares', climateSENAMHI: 'Seco favorable', climateDetail: 'Radiación continua fotovoltaica', viabilityScore: 88, viabilityStatus: 'Viable', viabilityColor: 'verde', declared: 12, iaEstimate: 10, safeCapacity: 10, unit: 'escuelas', deviation: 16.7, budgetUSD: 700000, savingsAvoidedUSD: 22000, families: 180, decision: 'Aprobar inducción docente' }
+    ];
+
+    var CUMPLIMIENTO_EJES = [
+      { eje: 'Investigación Agraria', pct: 91.2 },
+      { eje: 'Desarrollo Económico', pct: 95.8 },
+      { eje: 'Agua y Gobernanza JASS', pct: 78.4 },
+      { eje: 'Salud y Nutrición', pct: 82.5 },
+      { eje: 'Educación e Innovación', pct: 94.0 }
+    ];
+
+    var currentTab = 'resumen';
+    var internalViabFilter = 'ALL';
+    var activeDrawerProject = null;
+    
+    // Variables del Simulador What-If
+    var simClima = 'Normal';
+    var simExc = 15;
+    var simFlete = 10000;
+    var simSavedLog = [
+      { id: 'ESC-01', nombre: 'Normal • Marañón (15%)', proy: 'Riego Tecnificado Palta Hass (Chuquitambo)', ahorro: 'US$ 32,400', fam: '+12 familias', riesgo: '4% (Bajo)' }
+    ];
+
+    function getFilteredProjects() {
+      var b = document.getElementById('header-sel-base').value;
+      var e = document.getElementById('header-sel-eje').value;
+      return PROJECTS.filter(function(p) {
+        var mB = b === 'all' || p.base === b;
+        var mE = e === 'all' || p.eje === e;
+        return mB && mE;
+      });
+    }
+
+    function onGlobalFilterChange() {
+      var filtered = getFilteredProjects();
+      var b = document.getElementById('header-sel-base').value;
+      var e = document.getElementById('header-sel-eje').value;
+
+      var baseNatural = b === 'all' ? 'Todas las bases' : b;
+      var ejeNatural = e === 'all' ? 'Todos los ejes' : e;
+
+      document.getElementById('sim-base-tag').textContent = baseNatural;
+      document.getElementById('sim-eje-tag').textContent = ejeNatural;
+
+      // Actualizar badge auditoría en sidebar
+      var auditCount = filtered.filter(function(p){ return p.deviation > 15; }).length;
+      document.getElementById('sidebar-badge-audit').textContent = auditCount;
+
+      // KPIs
+      var totalUSD = filtered.reduce(function(acc, p){ return acc + p.budgetUSD; }, 0);
+      var safeUSD = filtered.reduce(function(acc, p){ return acc + (p.budgetUSD * (p.viabilityScore/100)); }, 0);
+      var safePct = totalUSD > 0 ? ((safeUSD / totalUSD) * 100).toFixed(1) : '84.5';
+      document.getElementById('kpi-safe-pct').textContent = safePct + '%';
+      document.getElementById('kpi-safe-sub').textContent = 'US$ ' + (safeUSD/1000000).toFixed(2) + 'M de US$ ' + (totalUSD/1000000).toFixed(2) + 'M protegidos';
+      
+      document.getElementById('kpi-count-val').textContent = e === 'all' && b === 'all' ? '10 de 27' : filtered.length + ' proyectos';
+      document.getElementById('kpi-count-sub').textContent = ejeNatural;
+
+      var avgStock = filtered.length > 0 ? Math.round(filtered.reduce(function(acc, p){ return acc + p.stockP1; }, 0) / filtered.length) : 92;
+      document.getElementById('kpi-stock-val').textContent = avgStock + '%';
+      document.getElementById('kpi-stock-sub').textContent = 'Cobertura promedio en ' + baseNatural;
+
+      var totalSav = filtered.reduce(function(acc, p){ return acc + p.savingsAvoidedUSD; }, 0);
+      document.getElementById('kpi-savings-val').textContent = 'US$ ' + (totalSav/1000).toFixed(1) + 'k';
+
+      renderHorizontalChart(e);
+      renderOverviewDecisions(filtered);
+      renderViabilidadTable();
+      renderAuditView();
+      if (b !== 'all') {
+        document.getElementById('sim-input-base').value = b;
+      }
+    }
+
+    function renderHorizontalChart(selectedEje) {
+      var html = '';
+      CUMPLIMIENTO_EJES.forEach(function(item) {
+        var barColor = selectedEje !== 'all' && selectedEje === item.eje ? 'bg-[#1A4D3E]' : (selectedEje === 'all' ? 'bg-[#1A4D3E]' : 'bg-[#A0AEC0]');
+        html += '<div class="space-y-1">' +
+          '<div class="flex justify-between text-xs font-semibold">' +
+            '<span class="' + (selectedEje === item.eje ? 'text-[#1A4D3E] font-bold' : 'text-[#111F1A]') + '">' + item.eje + '</span>' +
+            '<span class="text-[#5A605C] font-mono">' + item.pct + '%</span>' +
+          '</div>' +
+          '<div class="w-full bg-[#F0F1F3] h-2 rounded-full overflow-hidden">' +
+            '<div class="' + barColor + ' h-full rounded-full transition-all duration-300" style="width:' + item.pct + '%"></div>' +
+          '</div>' +
+        '</div>';
+      });
+      document.getElementById('chart-horizontal-bars').innerHTML = html;
+      var badge = document.getElementById('badge-chart-filter');
+      if (selectedEje !== 'all') {
+        badge.classList.remove('hidden');
+        badge.textContent = 'Filtro: ' + selectedEje;
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderOverviewDecisions(filtered) {
+      var html = '';
+      filtered.forEach(function(p) {
+        var badgeBg = p.viabilityColor === 'verde' ? 'bg-[#E1EEE7] text-[#1B6B3A]' : p.viabilityColor === 'naranja' ? 'bg-[#FFF4E6] text-[#D77009]' : 'bg-[#FFF4E6] text-[#B62F2C]';
+        html += '<div class="p-3 rounded-lg border border-[#E3E5E7] hover:border-[#1A4D3E]/40 transition-colors flex items-center justify-between gap-3">' +
+          '<div class="min-w-0">' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded ' + badgeBg + '">' + p.viabilityScore + '%</span>' +
+              '<p class="text-xs font-bold text-[#111F1A] truncate">' + p.name + '</p>' +
+            '</div>' +
+            '<p class="text-[11px] text-[#5A605C] mt-0.5 truncate">' + p.decision + '</p>' +
+          '</div>' +
+          '<button onclick="' + (p.deviation > 15 ? 'switchTab(\'auditoria\')' : 'switchTab(\'viabilidad\')') + '" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#E3E5E7] hover:bg-[#E8EDE9] text-[#0A3426] text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1 shadow-2xs">Gestionar ›</button>' +
+        '</div>';
+      });
+      document.getElementById('overview-decisions-list').innerHTML = html || '<p class="text-xs text-[#5A605C] p-4 text-center">No hay proyectos para el filtro actual.</p>';
+    }
+
+    function renderViabilidadTable() {
+      var filtered = getFilteredProjects();
+
+      var countViable = filtered.filter(function(p) { return (p.viabilityScore || 0) >= 80; }).length;
+      var countPrecaucion = filtered.filter(function(p) { return (p.viabilityScore || 0) >= 50 && (p.viabilityScore || 0) < 80; }).length;
+      var countRiesgo = filtered.filter(function(p) { return (p.viabilityScore || 0) < 50; }).length;
+
+      document.getElementById('tab-v-ALL').textContent = 'Todos (' + filtered.length + ')';
+      document.getElementById('tab-v-VIABLE').textContent = 'Viables ≥80% (' + countViable + ')';
+      document.getElementById('tab-v-PRECAUCION').textContent = 'Precaución (' + countPrecaucion + ')';
+      document.getElementById('tab-v-RIESGO').textContent = 'En Riesgo (' + countRiesgo + ')';
+
+      var displayed = filtered.filter(function(p) {
+        var score = p.viabilityScore || 0;
+        if (internalViabFilter === 'VIABLE') return score >= 80;
+        if (internalViabFilter === 'PRECAUCION') return score >= 50 && score < 80;
+        if (internalViabFilter === 'RIESGO') return score < 50;
+        return true;
+      });
+
+      var html = '';
+      displayed.forEach(function(p) {
+        var s = Math.round(p.viabilityScore || 0);
+        var badge = '';
+        if (s >= 80) {
+          badge = '<span class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#E1EEE7] text-[#1B6B3A] border border-[#C5DACF]"><span class="w-1.5 h-1.5 rounded-full bg-[#1B6B3A] shrink-0"></span><span>' + s + '% • Viable</span></span>';
+        } else if (s >= 50) {
+          badge = '<span class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FFF4E6] text-[#D77009] border border-[#F67901]/30"><span class="w-1.5 h-1.5 rounded-full bg-[#F67901] shrink-0"></span><span>' + s + '% • Precaución</span></span>';
+        } else {
+          badge = '<span class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FFF4E6] text-[#B62F2C] border border-[#B62F2C]/30"><span class="w-1.5 h-1.5 rounded-full bg-[#B62F2C] shrink-0"></span><span>' + s + '% • En Riesgo</span></span>';
+        }
+
+        html += '<tr class="hover:bg-[#F0F1F3]/40 transition-colors">' +
+          '<td class="py-3.5 px-5 align-middle">' +
+            '<p class="font-bold text-[#111F1A] leading-snug">' + p.name + '</p>' +
+            '<p class="text-[11px] text-[#5A605C] leading-snug mt-0.5">' + p.eje + ' • ' + p.district + ' (' + p.base + ')</p>' +
+          '</td>' +
+          '<td class="py-3.5 px-5 align-middle">' +
+            '<p class="font-semibold text-[#111F1A] leading-snug">' + p.stockLabel + '</p>' +
+            '<p class="text-[11px] text-[#5A605C] leading-snug mt-0.5">' + p.stockItems + '</p>' +
+          '</td>' +
+          '<td class="py-3.5 px-5 align-middle">' +
+            '<p class="font-semibold text-[#111F1A] leading-snug">' + p.climateSENAMHI + '</p>' +
+            '<p class="text-[11px] text-[#5A605C] leading-snug mt-0.5 truncate max-w-[210px]">' + p.climateDetail + '</p>' +
+          '</td>' +
+          '<td class="py-3.5 px-5 align-middle">' + badge + '</td>' +
+          '<td class="py-3.5 px-5 align-middle text-right">' +
+            '<div class="flex items-center justify-end gap-3">' +
+              '<span class="font-semibold text-[#111F1A] text-xs text-right max-w-[190px] leading-tight">' + p.decision + '</span>' +
+              '<button onclick="openDrawer(\'' + p.id + '\')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#E3E5E7] text-[#0A3426] text-xs font-semibold hover:bg-[#E8EDE9] transition-colors flex items-center gap-1 shrink-0 shadow-2xs">Detalle ›</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      });
+
+      document.getElementById('tbl-viabilidad-body').innerHTML = html || '<tr><td colSpan="5" class="py-8 text-center text-[#5A605C] text-xs">No se encontraron proyectos para el filtro seleccionado.</td></tr>';
+      document.getElementById('lbl-table-status').textContent = 'Mostrando ' + displayed.length + ' de ' + filtered.length + ' proyectos';
+    }
+
+    function renderAuditView() {
+      var filtered = getFilteredProjects();
+      document.getElementById('badge-audit-count').textContent = filtered.length + ' proyectos';
+
+      var chartHtml = '';
+      filtered.forEach(function(p) {
+        var iaPct = ((p.iaEstimate / p.declared) * 100).toFixed(1);
+        var safePct = ((p.safeCapacity / p.declared) * 100).toFixed(1);
+
+        chartHtml += '<div class="p-2.5 rounded-lg border border-[#E3E5E7] hover:border-[#1A4D3E]/40 transition-colors">' +
+          '<div class="flex justify-between text-xs mb-1 font-semibold">' +
+            '<span>' + p.name + ' <span class="font-normal text-[10px] text-[#5A605C]">(' + p.district + ' • ' + p.unit + ')</span></span>' +
+            '<span class="' + (p.deviation > 15 ? 'text-[#B62F2C]' : 'text-[#1B6B3A]') + '">Brecha ' + p.deviation + '%</span>' +
+          '</div>' +
+          '<div class="space-y-1">' +
+            '<div class="flex items-center gap-2"><span class="w-16 text-[10px] text-[#5A605C]">Campo:</span><div class="flex-1 bg-[#F0F1F3] h-2 rounded-full overflow-hidden"><div class="bg-[#5A605C] h-full" style="width:100%"></div></div><span class="w-14 text-right text-[10px] text-[#5A605C] font-semibold">' + p.declared + ' ' + p.unit + ' (100%)</span></div>' +
+            '<div class="flex items-center gap-2"><span class="w-16 text-[10px] text-[#D77009] font-semibold">IA:</span><div class="flex-1 bg-[#F0F1F3] h-2 rounded-full overflow-hidden"><div class="bg-[#D77009] h-full" style="width:' + Math.min(100, iaPct) + '%"></div></div><span class="w-14 text-right text-[10px] text-[#D77009] font-bold">' + p.iaEstimate + ' ' + p.unit + ' (' + iaPct + '%)</span></div>' +
+            '<div class="flex items-center gap-2"><span class="w-16 text-[10px] text-[#1A4D3E] font-bold">Segura:</span><div class="flex-1 bg-[#F0F1F3] h-2 rounded-full overflow-hidden"><div class="bg-[#1A4D3E] h-full" style="width:' + Math.min(100, safePct) + '%"></div></div><span class="w-14 text-right text-[10px] text-[#1A4D3E] font-extrabold">' + p.safeCapacity + ' ' + p.unit + ' (' + safePct + '%)</span></div>' +
+          '</div>' +
+        '</div>';
+      });
+      document.getElementById('audit-chart-bars').innerHTML = chartHtml || '<p class="text-xs text-[#5A605C] text-center p-4">Sin proyectos en este filtro.</p>';
+
+      var selectHtml = '';
+      filtered.forEach(function(p) {
+        selectHtml += '<option value="' + p.id + '">' + p.name + ' (' + p.district + ') • Brecha ' + p.deviation + '%</option>';
+      });
+      document.getElementById('sel-audit-project').innerHTML = selectHtml || '<option value="">Sin proyectos</option>';
+
+      if (filtered.length > 0) {
+        onAuditProjectSelect(filtered[0].id);
+      }
+    }
+
+    function onAuditProjectSelect(id) {
+      var p = PROJECTS.find(function(x) { return x.id === id; });
+      if (!p) return;
+      document.getElementById('audit-declared-num').textContent = p.declared + ' ' + p.unit;
+      document.getElementById('audit-ia-num').textContent = p.iaEstimate + ' ' + p.unit;
+      document.getElementById('audit-unit-label').textContent = '(' + p.unit + ')';
+      document.getElementById('audit-unit-tag').textContent = p.unit;
+      document.getElementById('audit-input-safe').value = p.safeCapacity;
+      
+      var dev = p.deviation;
+      document.getElementById('audit-dev-tag').textContent = dev + '% ' + (dev > 15 ? '(Supera 15%)' : '(Alineado)');
+      document.getElementById('audit-dev-tag').className = 'font-bold ' + (dev > 15 ? 'text-[#B62F2C]' : 'text-[#1B6B3A]');
+    }
+
+    function confirmOfficialCommitment() {
+      var id = document.getElementById('sel-audit-project').value;
+      var val = Number(document.getElementById('audit-input-safe').value);
+      var p = PROJECTS.find(function(x) { return x.id === id; });
+      if (p) {
+        p.safeCapacity = val;
+        p.deviation = Number(((p.declared - val) / p.declared * 100).toFixed(1));
+        showToast('Compromiso Oficial Confirmado', 'Meta de ' + val + ' ' + p.unit + ' registrada');
+        onGlobalFilterChange();
+      }
+    }
+
+    // --- LOGICA DEL SIMULADOR WHAT-IF INTERACTIVO REAL ---
+    function onSimParamModified() {
+      document.getElementById('sim-modified-banner').classList.remove('hidden');
+      document.getElementById('sim-modified-banner').classList.add('flex');
+    }
+
+    function onSimSliderExc(val) {
+      simExc = Number(val);
+      document.getElementById('sim-lbl-exc').textContent = val + '%';
+      onSimParamModified();
+    }
+
+    function onSimSliderFlete(val) {
+      simFlete = Number(val);
+      document.getElementById('sim-lbl-flete').textContent = 'US$ ' + Number(val).toLocaleString('es-PE');
+      onSimParamModified();
+    }
+
+    function setSimClimateBtn(c) {
+      simClima = c;
+      ['Normal', 'Heladas (-2°C)', 'Lluvias e interrupción vial'].forEach(function(sc) {
+        var el = document.getElementById('sbtn-c-' + sc);
+        if (sc === c) {
+          el.className = 'p-2 rounded-lg text-center text-xs font-semibold bg-[#E1EEE7] border border-[#1A4D3E] text-[#0A3426] shadow-2xs';
+        } else {
+          el.className = 'p-2 rounded-lg text-center text-xs font-semibold bg-white border border-[#E3E5E7] text-[#5A605C] hover:bg-[#F0F1F3]';
+        }
+      });
+      onSimParamModified();
+    }
+
+    function resetSimParams() {
+      document.getElementById('sim-input-base').value = 'Base Lavasen';
+      document.getElementById('sim-input-objetivo').value = 'Reasignar excedentes de almacén (Ampliar cobertura)';
+      document.getElementById('sim-rng-exc').value = 15;
+      document.getElementById('sim-rng-flete').value = 10000;
+      onSimSliderExc(15);
+      onSimSliderFlete(10000);
+      setSimClimateBtn('Normal');
+      onSimParamModified();
+    }
+
+    function executeSimAI() {
+      var btn = document.getElementById('btn-exec-sim');
+      var btnText = document.getElementById('btn-exec-text');
+      btnText.textContent = 'Analizando stock P1 y SENAMHI...';
+      btn.disabled = true;
+
+      setTimeout(function() {
+        var base = document.getElementById('sim-input-base').value;
+        var obj = document.getElementById('sim-input-objetivo').value;
+        
+        var proy = '';
+        var distritoEje = '';
+        var accion = '';
+        var justif = '';
+        var rAct = '42% (Alto)';
+        var rSim = '8% (Controlado)';
+        var ahorroBruto = 45000;
+        var fam = 25;
+        var dias = 12;
+
+        if (simClima === 'Heladas (-2°C)') {
+          if (base === 'Base Lavasen') {
+            proy = 'Protección con Bioestimulantes y Reprogramación Papa Nativa';
+            distritoEje = 'Chugay • Investigación Agraria';
+            accion = 'Blindar 85 ha con bioestimulantes anti-estrés térmico y postergar trasplante 20 días';
+            justif = 'La inversión en flete rural traslada bioestimulantes y cobertores térmicos desde Huamachuco a Chugay antes del descenso a -2°C.';
+            rAct = '58% (Crítico por helada)';
+            rSim = '9% (Mitigado)';
+            ahorroBruto = 58500 + (simExc * 800);
+            fam = 85;
+            dias = 8;
+          } else {
+            proy = 'Resguardo de Insumos y Acondicionamiento Térmico';
+            distritoEje = (base === 'Base Marañón' ? 'Tayabamba' : 'Pataz') + ' • Desarrollo Económico';
+            accion = 'Acondicionar almacén con aislamiento y redistribución preventiva';
+            justif = 'Activación de mantas térmicas en viveros comunales y resguardo de semillas certificadas.';
+            rAct = '45% (Alto)';
+            rSim = '11% (Controlado)';
+            ahorroBruto = 42000 + (simExc * 600);
+            fam = 40;
+            dias = 10;
+          }
+        } else if (simClima === 'Lluvias e interrupción vial') {
+          if (base === 'Base Pataz') {
+            proy = 'Traslado de 80 bolsas Cemento MS y Reprogramación Canal JASS';
+            distritoEje = 'Pías • Agua y Gobernanza JASS';
+            accion = 'Traslado urgente por vía alterna Chagual-Pías con cuadrilla de emergencia';
+            justif = 'El flete de contingencia contrata transporte ligero 4x4 para sortear el desprendimiento rocoso y completar las 80 bolsas de cemento.';
+            rAct = '52% (Derrumbe en ruta)';
+            rSim = '7% (Ruta asegurada)';
+            ahorroBruto = 48000 + (simExc * 500);
+            fam = 240;
+            dias = 14;
+          } else {
+            proy = 'Soporte Logístico y Drenaje Pluvial Comunal';
+            distritoEje = (base === 'Base Marañón' ? 'Tayabamba' : 'Chugay') + ' • Agua y Gobernanza JASS';
+            accion = 'Despliegue de geomembranas y zanjas de coronación rápidas';
+            justif = 'Protección de laderas y reservorios rústicos antes de la saturación hídrica.';
+            rAct = '48% (Alto)';
+            rSim = '12% (Controlado)';
+            ahorroBruto = 39000 + (simExc * 700);
+            fam = 110;
+            dias = 9;
+          }
+        } else {
+          // Normal
+          if (base === 'Base Marañón') {
+            proy = 'Ampliación Riego Tecnificado Palta Hass';
+            distritoEje = 'Chuquitambo • Desarrollo Económico';
+            accion = 'Sumar 12 a 18 parcelas adicionales con excedente de tubería 2" HDPE';
+            justif = 'Aprovechamiento directo de 1,800 m de tubería ociosa en Almacén Marañón con radiación solar óptima.';
+            rAct = '18% (Moderado por material ocioso)';
+            rSim = '3% (Óptimo)';
+            ahorroBruto = 35000 + (simExc * 1100);
+            fam = 12 + Math.round(simExc / 2.5);
+            dias = 15;
+          } else if (base === 'Base Lavasen') {
+            proy = 'Extensión Producción Semilla Certificada de Papa';
+            distritoEje = 'Cochorco • Investigación Agraria';
+            accion = 'Habilitar 10 ha complementarias de multiplicación con abono orgánico';
+            justif = 'Suelo fértil y disponibilidad hídrica favorable en Cochorco para duplicar la producción de semilla pre-básica.';
+            rAct = '22% (Moderado)';
+            rSim = '5% (Bajo)';
+            ahorroBruto = 32000 + (simExc * 950);
+            fam = 20 + Math.round(simExc / 2);
+            dias = 12;
+          } else {
+            proy = 'Ampliación Trampeo Fitosanitario Mosca de la Fruta';
+            distritoEje = 'Huaylillas • Desarrollo Económico';
+            accion = 'Instalación de 80 trampas Jackson adicionales en valle interandino';
+            justif = 'Clima templado seco idóneo para supresión de plagas antes del cuajado de frutos.';
+            rAct = '25% (Riesgo de rebrote)';
+            rSim = '4% (Controlado)';
+            ahorroBruto = 28000 + (simExc * 800);
+            fam = 45 + Math.round(simExc);
+            dias = 7;
+          }
+        }
+
+        var ahorroNeto = Math.max(0, ahorroBruto - simFlete);
+
+        document.getElementById('sim-res-distrito-eje').textContent = distritoEje;
+        document.getElementById('sim-res-proy').textContent = proy;
+        document.getElementById('sim-res-accion').textContent = accion;
+        document.getElementById('sim-res-justif').textContent = justif;
+        document.getElementById('sim-c-riesgo-act').textContent = rAct;
+        document.getElementById('sim-c-riesgo-sim').textContent = rSim;
+        document.getElementById('sim-c-ahorro-neto').textContent = 'US$ ' + ahorroNeto.toLocaleString('es-PE');
+        document.getElementById('sim-c-flete-desc').textContent = '(-US$ ' + (simFlete/1000).toFixed(0) + 'k flete)';
+        document.getElementById('sim-c-familias').textContent = '+' + fam + ' familias';
+        document.getElementById('sim-c-dias').textContent = dias + ' días hábiles';
+
+        document.getElementById('sim-modified-banner').classList.add('hidden');
+        document.getElementById('sim-modified-banner').classList.remove('flex');
+        
+        btnText.textContent = 'Ejecutar Simulación IA';
+        btn.disabled = false;
+        showToast('Simulación IA Completada', 'Escenario procesado con datos de almacén P1 y radar SENAMHI.');
+      }, 500);
+    }
+
+    function saveSimScenarioToLog() {
+      var base = document.getElementById('sim-input-base').value;
+      var proy = document.getElementById('sim-res-proy').textContent;
+      var ahorro = document.getElementById('sim-c-ahorro-neto').textContent;
+      var fam = document.getElementById('sim-c-familias').textContent;
+      var riesgo = document.getElementById('sim-c-riesgo-sim').textContent;
+      
+      var nextNum = simSavedLog.length + 1;
+      var newEntry = {
+        id: 'ESC-0' + nextNum,
+        nombre: simClima + ' • ' + base.replace('Base ', '') + ' (' + simExc + '%)',
+        proy: proy,
+        ahorro: ahorro,
+        fam: fam,
+        riesgo: riesgo
+      };
+
+      simSavedLog.unshift(newEntry);
+      if (simSavedLog.length > 3) simSavedLog = simSavedLog.slice(0, 3);
+
+      var html = '';
+      simSavedLog.forEach(function(sc) {
+        html += '<tr class="hover:bg-[#F0F1F3]/40 transition-colors">' +
+          '<td class="py-2 px-2.5 font-semibold text-[#111F1A]"><span class="font-mono text-[10px] text-[#1A4D3E] block">' + sc.id + '</span>' + sc.nombre + '</td>' +
+          '<td class="py-2 px-2.5 text-[#5A605C] truncate max-w-[170px]">' + sc.proy + '</td>' +
+          '<td class="py-2 px-2.5 font-bold text-[#1B6B3A]">' + sc.ahorro + '</td>' +
+          '<td class="py-2 px-2.5 text-[#1A4D3E] font-medium">' + sc.fam + '</td>' +
+          '<td class="py-2 px-2.5 text-right font-semibold text-[#0A3426]">' + sc.riesgo + '</td>' +
+        '</tr>';
+      });
+      document.getElementById('sim-log-tbody').innerHTML = html;
+      document.getElementById('sim-log-count').textContent = simSavedLog.length + ' de 3 guardados';
+      showToast('Escenario Guardado', 'Registrado en la Bitácora para el Comité de Coordinación.');
+    }
+
+    function setInternalViabFilter(v) {
+      internalViabFilter = v;
+      ['ALL', 'VIABLE', 'PRECAUCION', 'RIESGO'].forEach(function(x) {
+        var btn = document.getElementById('tab-v-' + x);
+        if (x === v) {
+          btn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-[#111F1A] shadow-2xs';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-[#5A605C] hover:text-[#111F1A]';
+        }
+      });
+      renderViabilidadTable();
+    }
+
+    function switchTab(t) {
+      currentTab = t;
+      ['resumen', 'viabilidad', 'auditoria', 'simulador'].forEach(function(x) {
+        document.getElementById('view-' + x).classList.toggle('hidden', x !== t);
+        var nav = document.getElementById('nav-' + x);
+        if (x === t) {
+          nav.className = 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold bg-[#1A4D3E] text-white shadow-2xs transition-all';
+          var i = nav.querySelector('i');
+          if (i) i.style.color = '#FFFFFF';
+        } else {
+          nav.className = 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#111F1A] hover:bg-[#F0F1F3] transition-all';
+          var i = nav.querySelector('i');
+          if (i) i.style.color = '#1A4D3E';
+        }
+      });
+
+      var title = t === 'resumen' ? 'Resumen General • Cartera POA 2026' : t === 'viabilidad' ? 'Viabilidad de Proyectos y Riesgo Climático' : t === 'auditoria' ? 'Auditoría de Metas IA • MPOWR Envision' : 'Simulador What-If • Escenarios Gerenciales';
+      document.getElementById('header-title').textContent = title;
+      lucide.createIcons();
+    }
+
+    function openDrawer(id) {
+      var p = PROJECTS.find(function(x) { return x.id === id; });
+      if (!p) return;
+      activeDrawerProject = p;
+      document.getElementById('drw-id').textContent = p.id;
+      document.getElementById('drw-title').textContent = p.name;
+      document.getElementById('drw-sub').textContent = p.district + ' • ' + p.base;
+      document.getElementById('drw-viab').textContent = p.viabilityScore + '%';
+      document.getElementById('drw-stock').textContent = p.stockP1 + '%';
+      document.getElementById('drw-dev').textContent = p.deviation + '%';
+      document.getElementById('drw-stock-label').textContent = p.stockLabel;
+      document.getElementById('drw-stock-detail').textContent = p.stockItems;
+      document.getElementById('drw-climate-status').textContent = p.climateSENAMHI;
+      document.getElementById('drw-climate-detail').textContent = p.climateDetail;
+      document.getElementById('drw-decision').textContent = p.decision;
+      document.getElementById('drw-decision-sub').textContent = 'Capacidad segura fijada en ' + p.safeCapacity + ' ' + p.unit + ' (Declarado: ' + p.declared + ' ' + p.unit + ').';
+      document.getElementById('drawer-container').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-container').classList.add('hidden');
+    }
+
+    function approveDrawerDecision() {
+      if (activeDrawerProject) {
+        showToast('Decisión Aprobada', 'Plan confirmado para ' + activeDrawerProject.name + '.');
+      }
+      closeDrawer();
+    }
+
+    function handleFieldReportSubmit(e) {
+      e.preventDefault();
+      var pId = document.getElementById('modal-field-project').value;
+      var meta = document.getElementById('modal-field-meta').value;
+      var stock = document.getElementById('modal-field-stock').value;
+      closeModal('modal-field-report');
+      showToast('Reporte Sincronizado (App P1)', 'Inferencia .pkl completada para ' + pId + ': Stock ' + stock + '%, Meta ' + meta + '.');
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      document.getElementById(id).classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.getElementById(id).classList.remove('flex');
+    }
+
+    function showToast(title, msg) {
+      var t = document.getElementById('toast');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(function() { t.classList.add('hidden'); }, 3500);
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      onGlobalFilterChange();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
