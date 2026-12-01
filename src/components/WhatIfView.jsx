@@ -17,6 +17,12 @@ import {
 import { fetchCartera, simularWhatIfAPI } from '../services/api';
 import SystemPrecisionModal from './SystemPrecisionModal';
 
+const normalizeBaseLogistica = (base) => String(base || '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .trim()
+  .replace(/\s+/g, '_');
+
 export default function WhatIfView({
   selectedEje,
   selectedBase,
@@ -93,7 +99,7 @@ export default function WhatIfView({
       if (!active || !Array.isArray(cartera)) return;
 
       const proyectoBase = cartera.find((p) =>
-        (p.base || p.base_logistica)?.replace('_', ' ') === baseOrigen
+        normalizeBaseLogistica(p.base || p.base_logistica) === normalizeBaseLogistica(baseOrigen)
       );
       if (proyectoBase?.clima) {
         setClimaEnVivo(proyectoBase.clima);
@@ -206,7 +212,7 @@ export default function WhatIfView({
       const resp = await simularWhatIfAPI({
         modo: simulationMode,
         proyecto_id: proj.id,
-        base_logistica: baseOrigen,
+        base_logistica: normalizeBaseLogistica(baseOrigen),
         excedente_stock_pct: exc,
         presupuesto_flete_usd: flete,
         objetivo: objetivo

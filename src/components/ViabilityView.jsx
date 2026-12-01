@@ -131,7 +131,7 @@ export default function ViabilityView({
             <tr className="bg-[#F0F1F3]/50 text-[11px] font-bold uppercase tracking-wider text-[#5A605C] border-b border-[#E3E5E7]">
               <th className="py-3 px-5">1. Proyecto, Eje y Distrito</th>
               <th className="py-3 px-5">2. Stock Almacén P1</th>
-              <th className="py-3 px-5">3. CLIMA Y AVISOS SENAMHI</th>
+              <th className="py-3 px-5">3. CLIMA Y AVISOS</th>
               <th className="py-3 px-5">4. Índice Viabilidad IA</th>
               <th className="py-3 px-5 text-right">5. Decisión Gerencial</th>
             </tr>
@@ -196,7 +196,7 @@ export default function ViabilityView({
                         Aviso Nivel {p.clima?.nivel_aviso_senamhi ?? (p.viabilityColor === 'rojo' ? 3 : p.viabilityColor === 'naranja' ? 2 : 0)}
                       </span>
                       {' • '}
-                      <span>{p.clima?.fuente || 'API SENAMHI en vivo'}</span>
+                      <span>{p.clima?.fuente || 'Fuente climática no especificada'}</span>
                     </p>
                   </td>
 

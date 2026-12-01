@@ -8,6 +8,7 @@ import os
 import time
 import json
 import logging
+import unicodedata
 from typing import Dict, Any, List, Optional
 from pathlib import Path
 
@@ -117,16 +118,42 @@ BASES_METADATA = {
     }
 }
 
+
+def _normalize_base_key(base_logistica: Optional[str]) -> Optional[str]:
+    if not base_logistica:
+        return None
+
+    normalized = unicodedata.normalize("NFKD", base_logistica.strip())
+    normalized = "".join(char for char in normalized if not unicodedata.combining(char))
+    normalized = "_".join(normalized.split()).casefold()
+    return next(
+        (key for key in BASES_METADATA if key.casefold() == normalized),
+        None
+    )
+
+
 class SenamhiService:
     def __init__(self, api_key: str, cache_ttl_seconds: int = 10800):
         self.api_key = api_key
         self.cache_ttl = cache_ttl_seconds
         self.cache: Dict[str, Dict[str, Any]] = {}
 
-    def _is_cache_valid(self, base_key: str) -> bool:
+    def _is_cache_valid(self, base_key: str, provider_mode: str) -> bool:
         if base_key not in self.cache:
             return False
-        return (time.time() - self.cache[base_key]["timestamp"]) < self.cache_ttl
+        cached = self.cache[base_key]
+        return (
+            cached.get("provider_mode") == provider_mode
+            and (time.time() - cached["timestamp"]) < self.cache_ttl
+        )
+
+    def _cache_weather(self, base_key: str, data: Dict[str, Any], provider_mode: str) -> Dict[str, Any]:
+        self.cache[base_key] = {
+            "data": data,
+            "timestamp": time.time(),
+            "provider_mode": provider_mode
+        }
+        return data
 
     def _normalize_code(self, val: Any) -> str:
         """Formatea codigo_evento_senamhi siempre a 2 dígitos string ('00', '02', '08')."""
@@ -268,24 +295,22 @@ class SenamhiService:
         3. Modo Respaldo Calibrado (contingencia local si no hay conexión a internet).
         """
         # Normalizar clave de base
-        norm_key = base_logistica.replace(" ", "_").replace("ñ", "n").replace("Ñ", "n")
-        if norm_key not in BASES_METADATA:
-            norm_key = "Base_Lavasen"
+        norm_key = _normalize_base_key(base_logistica) or "Base_Lavasen"
 
         meta = BASES_METADATA[norm_key]
 
-        if self._is_cache_valid(norm_key):
-            return self.cache[norm_key]["data"]
-
         # Sin credencial real: consultar una fuente alternativa real, nunca datos calibrados ficticios.
         is_mock_key = not self.api_key or "tu_" in self.api_key.lower() or "clave" in self.api_key.lower()
+        provider_mode = "open-meteo" if is_mock_key else "senamhi"
+        if self._is_cache_valid(norm_key, provider_mode):
+            return self.cache[norm_key]["data"]
+
         if is_mock_key:
             open_meteo_res = self._fetch_open_meteo(meta["lat"], meta["lon"], meta["estacion_id"], meta["ubigeo"])
             if open_meteo_res:
-                self.cache[norm_key] = {"data": open_meteo_res, "timestamp": time.time()}
-                return open_meteo_res
+                return self._cache_weather(norm_key, open_meteo_res, provider_mode)
 
-            return self._unavailable_weather(meta, norm_key)
+            return self._unavailable_weather(meta, norm_key, provider_mode)
 
         # Intentar consulta real a la API SENAMHI
         headers = {"apikey": self.api_key}
@@ -330,6 +355,18 @@ class SenamhiService:
             temp_min = station_result["temp_minima_c"]
             precip = station_result["precipitacion_mm"]
 
+            if temp_min is None or precip is None:
+                logger.warning(
+                    f"SENAMHI no devolvió temperatura y precipitación para {norm_key}. "
+                    "Intentando Open-Meteo satelital."
+                )
+                open_meteo_res = self._fetch_open_meteo(
+                    meta["lat"], meta["lon"], station_id, ubigeo
+                )
+                if open_meteo_res:
+                    return self._cache_weather(norm_key, open_meteo_res, provider_mode)
+                return self._unavailable_weather(meta, norm_key, provider_mode)
+
             res = {
                 "temp_minima_c": temp_min,
                 "precipitacion_mm": precip,
@@ -341,19 +378,19 @@ class SenamhiService:
                 "ubigeo": ubigeo,
                 "disponible": temp_min is not None and precip is not None
             }
-            self.cache[norm_key] = {"data": res, "timestamp": time.time()}
-            return res
+            return self._cache_weather(norm_key, res, provider_mode)
 
         except Exception as e:
             logger.warning(f"Error consultando SENAMHI para {norm_key}: {e}. Intentando Open-Meteo satelital.")
             open_meteo_res = self._fetch_open_meteo(meta["lat"], meta["lon"], meta["estacion_id"], meta["ubigeo"])
             if open_meteo_res:
-                self.cache[norm_key] = {"data": open_meteo_res, "timestamp": time.time()}
-                return open_meteo_res
+                return self._cache_weather(norm_key, open_meteo_res, provider_mode)
 
-            return self._unavailable_weather(meta, norm_key)
+            return self._unavailable_weather(meta, norm_key, provider_mode)
 
-    def _unavailable_weather(self, meta: Dict[str, Any], base_key: str) -> Dict[str, Any]:
+    def _unavailable_weather(
+        self, meta: Dict[str, Any], base_key: str, provider_mode: str
+    ) -> Dict[str, Any]:
         res = {
             "temp_minima_c": None,
             "precipitacion_mm": None,
@@ -365,8 +402,7 @@ class SenamhiService:
             "ubigeo": meta["ubigeo"],
             "disponible": False
         }
-        self.cache[base_key] = {"data": res, "timestamp": time.time()}
-        return res
+        return self._cache_weather(base_key, res, provider_mode)
 
 senamhi_service = SenamhiService(SENAMHI_API_KEY)
 
@@ -1011,7 +1047,7 @@ def get_cartera():
     Devuelve los proyectos del POA 2026 integrando:
     - Datos físicos de almacén P1
     - Gasto contable SISGEAP
-    - Clima oficial SENAMHI en tiempo real
+    - Clima de la fuente disponible (SENAMHI u Open-Meteo)
     - Inferencia en vivo de modelo_sigo_pataz.pkl (cumplimiento_ia_pct y capacidad_segura_pct)
     """
     proyectos_evaluados = []
@@ -1115,7 +1151,7 @@ def registrar_reporte_campo(report: CampoReportRequest):
     if target_p is None:
         # Si no existe, crear uno nuevo
         new_id = f"PRJ-{len(db_proyectos) + 1:02d}"
-        base_norm = (report.base_logistica or "Base Lavasen").replace(" ", "_")
+        base_norm = _normalize_base_key(report.base_logistica or "Base Lavasen") or "Base_Lavasen"
         target_p = {
             "id": new_id,
             "name": report.proyecto_poa or f"Nuevo Proyecto {new_id}",
@@ -1226,9 +1262,7 @@ def simular_what_if(req: WhatIfRequest):
     Ejecuta simulación gerencial What-If sin alterar la base de datos oficial.
     Usa el clima real SENAMHI para la base indicada y corre el modelo ML sumando el stock reasignado.
     """
-    base_log = req.base_logistica.replace(" ", "_").replace("ñ", "n").replace("Ñ", "n")
-    if base_log not in BASES_METADATA:
-        base_log = "Base_Lavasen"
+    base_log = _normalize_base_key(req.base_logistica) or "Base_Lavasen"
 
     # Clima real de la base desde SENAMHI
     clima = senamhi_service.get_weather_for_base(base_log)
@@ -1395,9 +1429,7 @@ def aplicar_escenario(req: AplicarEscenarioRequest):
 
     base_log = target_p.get("base_logistica", "Base_Lavasen")
     if req.base_logistica:
-        norm = req.base_logistica.replace(" ", "_").replace("ñ", "n").replace("Ñ", "n")
-        if norm in BASES_METADATA:
-            base_log = norm
+        base_log = _normalize_base_key(req.base_logistica) or base_log
 
     clima = senamhi_service.get_weather_for_base(base_log)
 
