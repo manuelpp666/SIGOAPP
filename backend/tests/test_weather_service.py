@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
+from backend import main
 from backend.main import SenamhiService
 
 
@@ -150,6 +151,42 @@ class SenamhiServiceTests(unittest.TestCase):
         self.assertEqual(
             result["fuente"], "API Oficial SENAMHI (Región La Libertad)"
         )
+
+    def test_cache_status_reports_ttl_and_expiration(self):
+        cached_entry = {
+            "data": {"fuente": "Open-Meteo"},
+            "timestamp": 1_700_000_000.0,
+            "provider_mode": "open-meteo",
+        }
+
+        with patch.dict(
+            main.senamhi_service.cache,
+            {"Base_Maranon": cached_entry},
+            clear=True,
+        ), patch("backend.main.time.time", return_value=1_700_000_060.0):
+            status = main.get_clima_cache_status()
+
+        self.assertEqual(status["cache_ttl_seconds"], 300)
+        self.assertEqual(status["cached_base_count"], 1)
+        self.assertEqual(status["entries"][0]["age_seconds"], 60.0)
+        self.assertEqual(status["entries"][0]["expires_in_seconds"], 240)
+        self.assertFalse(status["entries"][0]["expired"])
+
+    def test_cache_reset_clears_only_weather_entries(self):
+        with patch.dict(
+            main.senamhi_service.cache,
+            {
+                "Base_Lavasen": {
+                    "data": {"fuente": "Open-Meteo"},
+                    "timestamp": 1_700_000_000.0,
+                    "provider_mode": "open-meteo",
+                }
+            },
+            clear=True,
+        ):
+            result = main.reset_clima_cache()
+            self.assertEqual(result["cleared_entries"], 1)
+            self.assertEqual(main.senamhi_service.cache, {})
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "SENAMHI + SIGO-Pataz",
-    "description": "Coleccion para probar directamente SENAMHI Observatorio y los endpoints locales de SIGO-Pataz.",
+    "description": "Coleccion para probar SENAMHI y SIGO-Pataz. La caché climática dura 300 segundos; para consultar datos inmediatamente, ejecuta primero 'Vaciar caché de clima' y luego 'Cartera con clima integrado'.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -154,9 +154,35 @@
           }
         },
         {
+          "name": "Estado de caché de clima (TTL y antigüedad)",
+          "request": {
+            "method": "GET",
+            "description": {
+              "content": "Muestra el TTL configurado, la fuente usada, la hora de actualización, la antigüedad y cuánto falta para vencer por cada base. La caché se renueva en la siguiente petición después de vencer; no hay una tarea de actualización en segundo plano.",
+              "type": "text/plain"
+            },
+            "url": "{{sigo_base}}/api/clima/cache"
+          }
+        },
+        {
+          "name": "Vaciar caché de clima (forzar próxima consulta)",
+          "request": {
+            "method": "POST",
+            "description": {
+              "content": "Vacía únicamente la caché climática en memoria. Después ejecuta 'Cartera con clima integrado' para volver a consultar las fuentes. No borra proyectos ni reinicia el backend.",
+              "type": "text/plain"
+            },
+            "url": "{{sigo_base}}/api/clima/cache/reset"
+          }
+        },
+        {
           "name": "Cartera con clima integrado",
           "request": {
             "method": "GET",
+            "description": {
+              "content": "Devuelve la cartera y el clima por base. Para forzar una consulta nueva, ejecuta primero 'Vaciar caché de clima'.",
+              "type": "text/plain"
+            },
             "url": "{{sigo_base}}/api/cartera"
           }
         },

@@ -9,6 +9,7 @@ import time
 import json
 import logging
 import unicodedata
+from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from pathlib import Path
 
@@ -1790,6 +1791,50 @@ def get_respaldo_modelo():
         ),
         "metricas_validacion": metricas,
     }
+
+# Endpoints de operación de la caché climática
+@app.get("/api/clima/cache")
+def get_clima_cache_status():
+    now = time.time()
+    ttl_seconds = senamhi_service.cache_ttl
+    entries = []
+
+    for base_key, cached in sorted(senamhi_service.cache.items()):
+        age_seconds = max(0.0, now - cached["timestamp"])
+        entries.append({
+            "base": BASES_METADATA.get(base_key, {}).get("nombre_comun", base_key),
+            "base_key": base_key,
+            "provider_mode": cached.get("provider_mode"),
+            "source": cached["data"].get("fuente"),
+            "updated_at_utc": datetime.fromtimestamp(
+                cached["timestamp"], timezone.utc
+            ).isoformat(timespec="seconds"),
+            "age_seconds": round(age_seconds, 1),
+            "expires_in_seconds": max(0, round(ttl_seconds - age_seconds)),
+            "expired": age_seconds >= ttl_seconds,
+        })
+
+    return {
+        "status": "success",
+        "cache_ttl_seconds": ttl_seconds,
+        "cached_base_count": len(entries),
+        "refresh_policy": "Se actualiza en la siguiente consulta al vencer el TTL; no hay refresco en segundo plano.",
+        "entries": entries,
+    }
+
+
+@app.post("/api/clima/cache/reset")
+def reset_clima_cache():
+    cleared_entries = len(senamhi_service.cache)
+    senamhi_service.cache.clear()
+    logger.info("Caché climática vaciada manualmente (%s bases).", cleared_entries)
+
+    return {
+        "status": "success",
+        "cleared_entries": cleared_entries,
+        "message": "Caché climática vaciada. La próxima consulta a /api/cartera o What-If volverá a consultar las fuentes.",
+    }
+
 
 # Endpoint de verificación de salud
 @app.get("/api/health")
