@@ -137,6 +137,83 @@ class SenamhiService:
         except Exception:
             return str(val).zfill(2)
 
+    @staticmethod
+    def _value_from_variables(variables: Any, *columns: str) -> Optional[float]:
+        if not isinstance(variables, list):
+            return None
+        for variable in variables:
+            if not isinstance(variable, dict):
+                continue
+            column = str(variable.get("column", "")).upper()
+            name = str(variable.get("name", "")).upper()
+            matches_column = column in columns
+            matches_name = any(token in name for token in columns if token.isalpha() and len(token) > 5)
+            if not matches_column and not matches_name:
+                continue
+            val = variable.get("value")
+            if val is not None:
+                try:
+                    return float(val)
+                except (ValueError, TypeError):
+                    pass
+        return None
+
+    @staticmethod
+    def _value_from_readings(readings: Any, column: str) -> Optional[float]:
+        if not isinstance(readings, list):
+            return None
+        values = []
+        for reading in readings:
+            if not isinstance(reading, dict):
+                continue
+            for item in reading.get("values", []) if isinstance(reading.get("values"), list) else []:
+                if isinstance(item, dict) and item.get("column") == column:
+                    val = item.get("value")
+                    if val is not None and val != "T":
+                        try:
+                            values.append(float(val))
+                        except (ValueError, TypeError):
+                            pass
+        if not values:
+            return None
+        return round((min(values) if "TEMPERATURA_MINIMA" in column else sum(values)), 1)
+
+    def _fetch_senamhi_station(self, station_id: str, headers: Dict[str, str]) -> Dict[str, Any]:
+        station_result = {"temp_minima_c": None, "precipitacion_mm": None}
+
+        url_current = f"{SENAMHI_BASE_URL}/stations/{station_id}/current-weather"
+        resp_current = requests.get(url_current, headers=headers, timeout=5)
+        if resp_current.status_code == 200:
+            payload = resp_current.json()
+            data = payload.get("data") if isinstance(payload, dict) else None
+            if isinstance(data, dict):
+                variables = data.get("variables", [])
+                temp = self._value_from_variables(variables, "N_AIRTEMP", "TEMPERATURA")
+                precip = self._value_from_variables(variables, "N_LLUVIA", "PRECIPITACION")
+                if temp is not None:
+                    station_result["temp_minima_c"] = round(temp, 1)
+                if precip is not None:
+                    station_result["precipitacion_mm"] = round(precip, 1)
+
+        if station_result["temp_minima_c"] is not None and station_result["precipitacion_mm"] is not None:
+            return station_result
+
+        url_ts = f"{SENAMHI_BASE_URL}/stations/{station_id}/time-series"
+        resp_ts = requests.get(url_ts, headers=headers, timeout=5)
+        if resp_ts.status_code == 200:
+            payload = resp_ts.json()
+            data = payload.get("data") if isinstance(payload, dict) else None
+            if isinstance(data, dict):
+                readings = data.get("readings", [])
+                temp = self._value_from_readings(readings, "TEMPERATURA_MINIMA")
+                precip = self._value_from_readings(readings, "PRECIPITACION")
+                if temp is not None:
+                    station_result["temp_minima_c"] = temp
+                if precip is not None:
+                    station_result["precipitacion_mm"] = precip
+
+        return station_result
+
     def _fetch_open_meteo(self, lat: float, lon: float, station_id: str, ubigeo: str) -> Optional[Dict[str, Any]]:
         """
         Consulta la API gratuita de Open-Meteo satelital en caso de que SENAMHI no esté disponible.
@@ -200,7 +277,7 @@ class SenamhiService:
         if self._is_cache_valid(norm_key):
             return self.cache[norm_key]["data"]
 
-        # Si no hay API key real configurada o es marcador de posición, consultar Open-Meteo satelital
+        # Sin credencial real: consultar una fuente alternativa real, nunca datos calibrados ficticios.
         is_mock_key = not self.api_key or "tu_" in self.api_key.lower() or "clave" in self.api_key.lower()
         if is_mock_key:
             open_meteo_res = self._fetch_open_meteo(meta["lat"], meta["lon"], meta["estacion_id"], meta["ubigeo"])
@@ -208,11 +285,7 @@ class SenamhiService:
                 self.cache[norm_key] = {"data": open_meteo_res, "timestamp": time.time()}
                 return open_meteo_res
 
-            res = dict(meta["fallback_clima"])
-            res["estacion_id"] = meta["estacion_id"]
-            res["ubigeo"] = meta["ubigeo"]
-            self.cache[norm_key] = {"data": res, "timestamp": time.time()}
-            return res
+            return self._unavailable_weather(meta, norm_key)
 
         # Intentar consulta real a la API SENAMHI
         headers = {"apikey": self.api_key}
@@ -222,8 +295,8 @@ class SenamhiService:
         nivel_aviso = 0
         codigo_evento = "00"
         evento_nombre = "Sin avisos meteorológicos vigentes"
-        temp_min = meta["fallback_clima"]["temp_minima_c"]
-        precip = meta["fallback_clima"]["precipitacion_mm"]
+        temp_min = None
+        precip = None
         fuente = "API SENAMHI en vivo"
 
         try:
@@ -251,34 +324,11 @@ class SenamhiService:
                             nivel_aviso = int(p_s[0].get("level", 1))
                             evento_nombre = p_s[0].get("title", "Aviso corto plazo SENAMHI")
 
-            # 2. Consultar serie temporal de estación
-            active_station_id = station_id
-            url_ts = f"{SENAMHI_BASE_URL}/stations/{active_station_id}/time-series"
-            resp_ts = requests.get(url_ts, headers=headers, timeout=5)
-            if resp_ts.status_code == 200:
-                ts_data = resp_ts.json().get("data", [])
-                if isinstance(ts_data, list) and len(ts_data) > 0:
-                    temps = []
-                    precips = []
-                    for row in ts_data:
-                        t_val = row.get("TEMPERATURA_MINIMA") or row.get("N_AIRTEMP")
-                        if t_val is not None:
-                            try:
-                                temps.append(float(t_val))
-                            except (ValueError, TypeError):
-                                pass
-                        p_val = row.get("PRECIPITACION") or row.get("N_LLUVIA")
-                        if p_val == "T":
-                            precips.append(0.1)
-                        elif p_val is not None:
-                            try:
-                                precips.append(float(p_val))
-                            except (ValueError, TypeError):
-                                pass
-                    if temps:
-                        temp_min = round(float(min(temps)), 1)
-                    if precips:
-                        precip = round(float(sum(precips)), 1)
+            # 2. Leer clima observado con el formato real del OpenAPI:
+            # /current-weather devuelve variables[] y /time-series devuelve readings[].values[].
+            station_result = self._fetch_senamhi_station(station_id, headers)
+            temp_min = station_result["temp_minima_c"]
+            precip = station_result["precipitacion_mm"]
 
             res = {
                 "temp_minima_c": temp_min,
@@ -288,7 +338,8 @@ class SenamhiService:
                 "evento_nombre": evento_nombre,
                 "fuente": fuente,
                 "estacion_id": station_id,
-                "ubigeo": ubigeo
+                "ubigeo": ubigeo,
+                "disponible": temp_min is not None and precip is not None
             }
             self.cache[norm_key] = {"data": res, "timestamp": time.time()}
             return res
@@ -300,11 +351,22 @@ class SenamhiService:
                 self.cache[norm_key] = {"data": open_meteo_res, "timestamp": time.time()}
                 return open_meteo_res
 
-            res = dict(meta["fallback_clima"])
-            res["estacion_id"] = meta["estacion_id"]
-            res["ubigeo"] = meta["ubigeo"]
-            self.cache[norm_key] = {"data": res, "timestamp": time.time()}
-            return res
+            return self._unavailable_weather(meta, norm_key)
+
+    def _unavailable_weather(self, meta: Dict[str, Any], base_key: str) -> Dict[str, Any]:
+        res = {
+            "temp_minima_c": None,
+            "precipitacion_mm": None,
+            "nivel_aviso_senamhi": 0,
+            "codigo_evento_senamhi": "00",
+            "evento_nombre": "Datos climáticos no disponibles",
+            "fuente": "Sin datos disponibles",
+            "estacion_id": meta["estacion_id"],
+            "ubigeo": meta["ubigeo"],
+            "disponible": False
+        }
+        self.cache[base_key] = {"data": res, "timestamp": time.time()}
+        return res
 
 senamhi_service = SenamhiService(SENAMHI_API_KEY)
 
@@ -821,8 +883,8 @@ def ejecutar_inferencia_ml(
     piso_ecologico: str,
     stock_almacen_pct: float,
     ejecucion_gasto_pct: float,
-    temp_minima_c: float,
-    precipitacion_mm: float,
+    temp_minima_c: Optional[float],
+    precipitacion_mm: Optional[float],
     nivel_aviso_senamhi: int,
     codigo_evento_senamhi: str,
     mes: int = 11
@@ -849,8 +911,8 @@ def ejecutar_inferencia_ml(
         "mes": int(mes),
         "stock_almacen_pct": float(stock_almacen_pct),
         "ejecucion_gasto_pct": float(ejecucion_gasto_pct),
-        "temp_minima_c": float(temp_minima_c),
-        "precipitacion_mm": float(precipitacion_mm),
+        "temp_minima_c": float(temp_minima_c) if temp_minima_c is not None else np.nan,
+        "precipitacion_mm": float(precipitacion_mm) if precipitacion_mm is not None else np.nan,
         "nivel_aviso_senamhi": int(nivel_aviso_senamhi)
     }])
 
@@ -980,7 +1042,9 @@ def get_cartera():
         deviation = round(abs(declared - safe_cap_val) / declared * 100.0, 1)
 
         # Formato de visualización amigable
-        clima_resumen = f"{clima['temp_minima_c']}°C • {clima['precipitacion_mm']} mm (Aviso N{clima['nivel_aviso_senamhi']})"
+        temp_text = f"{clima['temp_minima_c']}°C" if clima.get("temp_minima_c") is not None else "Temperatura no disponible"
+        precip_text = f"{clima['precipitacion_mm']} mm" if clima.get("precipitacion_mm") is not None else "Precipitación no disponible"
+        clima_resumen = f"{temp_text} • {precip_text} (Aviso N{clima['nivel_aviso_senamhi']})"
         clima_detalle = f"{clima['evento_nombre']} [{clima['fuente']}]"
 
         p_eval = dict(p)

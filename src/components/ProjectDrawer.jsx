@@ -264,7 +264,7 @@ export default function ProjectDrawer({
               </div>
               <p className="font-semibold text-[#111F1A]">
                 {project.clima
-                  ? `${project.clima.temp_minima_c}°C mín • ${project.clima.precipitacion_mm} mm precipitación`
+                  ? `${project.clima.temp_minima_c != null ? `${project.clima.temp_minima_c}°C mín` : 'Temperatura no disponible'} • ${project.clima.precipitacion_mm != null ? `${project.clima.precipitacion_mm} mm precipitación` : 'Precipitación no disponible'}`
                   : project.climateSENAMHI}
               </p>
               <p className="text-[11px] text-[#5A605C]">

@@ -1,0 +1,2337 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API de interoperabilidad del SENAMHI",
+    "version": "1.2.0",
+    "description": "Avisos meteorológicos, avisos de lluvia a corto plazo, catálogo de ubigeo y estaciones con sus lecturas. Cada llamada lleva la cabecera apikey; cada respuesta llega en un sobre { status, message, trace, data, validations }."
+  },
+  "servers": [
+    {
+      "url": "https://interoperabilidad.senamhi.gob.pe/api"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Estaciones",
+      "description": "Catálogo de la red observacional, condiciones actuales y lecturas por estación."
+    },
+    {
+      "name": "Tiempo",
+      "description": "Resumen del tiempo por ubicación, pronóstico por zona, índice UV y valores por variable."
+    },
+    {
+      "name": "Modelo numérico",
+      "description": "Salidas del modelo numérico en el punto de grilla más cercano a una coordenada."
+    },
+    {
+      "name": "Radiosondeo",
+      "description": "Estaciones, lanzamientos, perfiles verticales e índices convectivos."
+    },
+    {
+      "name": "Hidrología",
+      "description": "Monitoreo y pronóstico de caudales, anomalías, reservorios, avisos y SONICS-PBI."
+    },
+    {
+      "name": "Avisos y riesgos",
+      "description": "Avisos meteorológicos, de incendios forestales y de lluvias, y estado de El Niño."
+    },
+    {
+      "name": "Clima",
+      "description": "Pronóstico climático estacional, normales climáticas y lluvia acumulada."
+    },
+    {
+      "name": "Agrometeorología",
+      "description": "Plataformas de gestión agraria, estaciones agrometeorológicas y productos por cultivo."
+    },
+    {
+      "name": "Satélite y radar",
+      "description": "Catálogos e imágenes de satélite, radar y temperatura superficial del mar."
+    },
+    {
+      "name": "Territorio",
+      "description": "Ubicación política de una coordenada, buscador de localidades y límites administrativos."
+    },
+    {
+      "name": "Publicaciones",
+      "description": "Boletines oficiales por categoría."
+    }
+  ],
+  "paths": {
+    "/stations": {
+      "get": {
+        "operationId": "sta-search",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Buscar estaciones del catálogo",
+        "description": "Estaciones tal como están registradas en el catálogo de SENAMHI, ordenadas por nombre. Todos los filtros son opcionales y se combinan entre sí.\n\nDevuelve la ficha de cada estación, se publiquen o no sus datos. Para las que tienen datos disponibles use `/stations/actives`.",
+        "parameters": [
+          {
+            "name": "conditionId",
+            "in": "query",
+            "required": false,
+            "description": "Condición de la estación. Admite varios valores, repetidos o separados por comas.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subTypeId",
+            "in": "query",
+            "required": false,
+            "description": "Subtipo: `A` automática, `C` convencional. Admite varios valores, repetidos o separados por comas.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "A",
+                "C"
+              ]
+            },
+            "example": "A"
+          },
+          {
+            "name": "typeId",
+            "in": "query",
+            "required": false,
+            "description": "Tipo de estación: `M` meteorológica, `H` hidrológica, entre otros. Admite varios valores, repetidos o separados por comas.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "M"
+          },
+          {
+            "name": "zonalDirectionId",
+            "in": "query",
+            "required": false,
+            "description": "Dirección zonal. Admite varios valores, repetidos o separados por comas.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "required": false,
+            "description": "Entidad propietaria. Admite varios valores, repetidos o separados por comas.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "classId",
+            "in": "query",
+            "required": false,
+            "description": "Clase de equipo. Admite varios valores, repetidos o separados por comas.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "stationId": "110137",
+                      "legacyStationId": "110137",
+                      "typeId": "M",
+                      "typeDescription": "METEOROLOGICA",
+                      "name": "12 DE OCTUBRE",
+                      "categoryId": "21",
+                      "categoryDescription": "AGROMETEOROLOGICA AUTOMATICA",
+                      "categoryAbbreviation": "EAMA",
+                      "conditionId": "F",
+                      "subTypeId": "A",
+                      "subTypeDescription": "AUTOMATICA",
+                      "classId": "VAI",
+                      "receptionTypeId": 3,
+                      "receptionTypeDescription": "AUTOMATICA",
+                      "provinceId": "02",
+                      "departmentId": "19",
+                      "districtId": "01",
+                      "zonalDirectionId": "11",
+                      "longitudeDegrees": 76,
+                      "longitudeMinutes": 31,
+                      "longitudeSeconds": 45.37,
+                      "longitude": "-76.52927",
+                      "latitudeDegrees": 10,
+                      "latitudeMinutes": 36,
+                      "latitudeSeconds": 23.09,
+                      "latitude": "-10.60641",
+                      "altitude": 3848
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/stations/actives": {
+      "get": {
+        "operationId": "sta-actives",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Estaciones publicadas",
+        "description": "Estaciones cuyos datos se publican: cumplen un perfil de publicación, no están excluidas y, si son automáticas, siguen reportando.\n\nSon alrededor de mil estaciones (~600 KB) y se calcula en cada llamada: consúltela una vez y guárdela.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "stationId": "110137",
+                      "legacyStationId": "110137",
+                      "typeId": "M",
+                      "typeDescription": "METEOROLOGICA",
+                      "name": "12 DE OCTUBRE",
+                      "categoryId": "21",
+                      "categoryDescription": "AGROMETEOROLOGICA AUTOMATICA",
+                      "categoryAbbreviation": "EAMA",
+                      "conditionId": "F",
+                      "subTypeId": "A",
+                      "subTypeDescription": "AUTOMATICA",
+                      "classId": "VAI",
+                      "receptionTypeId": 3,
+                      "receptionTypeDescription": "AUTOMATICA",
+                      "provinceId": "02",
+                      "departmentId": "19",
+                      "districtId": "01",
+                      "zonalDirectionId": "11",
+                      "longitudeDegrees": 76,
+                      "longitudeMinutes": 31,
+                      "longitudeSeconds": 45.37,
+                      "longitude": "-76.52927",
+                      "latitudeDegrees": 10,
+                      "latitudeMinutes": 36,
+                      "latitudeSeconds": 23.09,
+                      "latitude": "-10.60641",
+                      "altitude": 3848
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/stations/reporting": {
+      "get": {
+        "operationId": "sta-reporting",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Estaciones midiendo ahora",
+        "description": "Estaciones automáticas publicadas que enviaron una medición válida de la variable de referencia dentro del tiempo de refresco.\n\nLa variable de referencia y la ventana las fija SENAMHI. Devuelve solo el código y el ubigeo; el resto de la ficha está en `/stations/actives`.",
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "query",
+            "required": false,
+            "description": "Código del departamento (2 dígitos).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "15"
+          },
+          {
+            "name": "provinceId",
+            "in": "query",
+            "required": false,
+            "description": "Código de la provincia dentro del departamento (2 dígitos).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "stationId": "111286",
+                      "ubigeo": "150106"
+                    },
+                    {
+                      "stationId": "111290",
+                      "ubigeo": "150118"
+                    },
+                    {
+                      "stationId": "111300",
+                      "ubigeo": "150806"
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/stations/{stationId}": {
+      "get": {
+        "operationId": "sta-detail",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Ficha de una estación",
+        "description": "Datos registrados de una estación: tipo, categoría, ubicación, coordenadas y altitud.\n\nResponde 404 si la estación no existe.",
+        "parameters": [
+          {
+            "name": "stationId",
+            "in": "path",
+            "required": true,
+            "description": "Código de la estación, de `/stations/actives`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "110137"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": {
+                    "stationId": "110137",
+                    "legacyStationId": "110137",
+                    "typeId": "M",
+                    "typeDescription": "METEOROLOGICA",
+                    "name": "12 DE OCTUBRE",
+                    "categoryId": "21",
+                    "categoryDescription": "AGROMETEOROLOGICA AUTOMATICA",
+                    "categoryAbbreviation": "EAMA",
+                    "conditionId": "F",
+                    "subTypeId": "A",
+                    "subTypeDescription": "AUTOMATICA",
+                    "classId": "VAI",
+                    "receptionTypeId": 3,
+                    "receptionTypeDescription": "AUTOMATICA",
+                    "provinceId": "02",
+                    "departmentId": "19",
+                    "districtId": "01",
+                    "zonalDirectionId": "11",
+                    "longitudeDegrees": 76,
+                    "longitudeMinutes": 31,
+                    "longitudeSeconds": 45.37,
+                    "longitude": "-76.52927",
+                    "latitudeDegrees": 10,
+                    "latitudeMinutes": 36,
+                    "latitudeSeconds": 23.09,
+                    "latitude": "-10.60641",
+                    "altitude": 3848
+                  },
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/stations/{stationId}/periods": {
+      "get": {
+        "operationId": "sta-periods",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Meses con datos de una estación",
+        "description": "Meses (`AAAAMM`) con lecturas de la estación, del más reciente al más antiguo.\n\nResponde 422 si la estación existe pero sus datos no se publican.",
+        "parameters": [
+          {
+            "name": "stationId",
+            "in": "path",
+            "required": true,
+            "description": "Código de la estación, de `/stations/actives`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "110137"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "id": "202610",
+                      "label": "10/2026"
+                    },
+                    {
+                      "id": "202609",
+                      "label": "09/2026"
+                    },
+                    {
+                      "id": "202608",
+                      "label": "08/2026"
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/stations/{stationId}/readings": {
+      "get": {
+        "operationId": "sta-readings",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Lecturas de un mes",
+        "description": "Lecturas de la estación en un mes, con las columnas que describen cada valor (nombre, unidad y decimales).\n\nLas automáticas devuelven una fila por hora (`date` DD/MM/AAAA, `time` HH:mm); las convencionales una por día (`date` AAAA-MM-DD, `time` vacío). Los valores inválidos llegan en `null` y la traza de precipitación como `\"T\"`. Se consulta un mes a la vez: no hay rangos de fechas abiertos.\n\nCada columna trae `sourceColumn`, la columna de origen del dato, y `available`, que indica si la variable tiene datos en esa frecuencia; cuando es `false`, sus valores llegan en `null`.",
+        "parameters": [
+          {
+            "name": "stationId",
+            "in": "path",
+            "required": true,
+            "description": "Código de la estación, de `/stations/actives`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "110137"
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "description": "Mes a consultar, de `/stations/{stationId}/periods`. Formato: AAAAMM.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "202609"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": {
+                    "columns": [
+                      {
+                        "column": "N_AIRTEMP",
+                        "sourceColumn": "N_AIRTEMP",
+                        "name": "TEMPERATURA",
+                        "unit": "°C",
+                        "decimals": 1,
+                        "available": true
+                      },
+                      {
+                        "column": "N_LLUVIA",
+                        "sourceColumn": "N_LLUVIA",
+                        "name": "PRECIPITACIÓN",
+                        "unit": "mm/hora",
+                        "decimals": 1,
+                        "available": true
+                      },
+                      {
+                        "column": "N_HUMEDAD",
+                        "sourceColumn": "N_HUMEDAD",
+                        "name": "HUMEDAD",
+                        "unit": "%",
+                        "decimals": 0,
+                        "available": true
+                      },
+                      {
+                        "column": "N_DIRVIENTO",
+                        "sourceColumn": "N_DIRVIENTO",
+                        "name": "DIRECCIÓN DEL VIENTO",
+                        "unit": "°",
+                        "decimals": 0,
+                        "available": true
+                      },
+                      {
+                        "column": "N_VELVIENTO",
+                        "sourceColumn": "N_VELVIENTO",
+                        "name": "VELOCIDAD DEL VIENTO",
+                        "unit": "m/s",
+                        "decimals": 1,
+                        "available": true
+                      }
+                    ],
+                    "readings": [
+                      {
+                        "date": "01/09/2026",
+                        "time": "00:00",
+                        "values": [
+                          {
+                            "column": "N_AIRTEMP",
+                            "value": 7.6
+                          },
+                          {
+                            "column": "N_LLUVIA",
+                            "value": 0
+                          },
+                          {
+                            "column": "N_HUMEDAD",
+                            "value": 80
+                          },
+                          {
+                            "column": "N_DIRVIENTO",
+                            "value": 105
+                          },
+                          {
+                            "column": "N_VELVIENTO",
+                            "value": 0.2
+                          }
+                        ]
+                      },
+                      {
+                        "date": "01/09/2026",
+                        "time": "01:00",
+                        "values": [
+                          {
+                            "column": "N_AIRTEMP",
+                            "value": 7
+                          },
+                          {
+                            "column": "N_LLUVIA",
+                            "value": 0
+                          },
+                          {
+                            "column": "N_HUMEDAD",
+                            "value": 84
+                          },
+                          {
+                            "column": "N_DIRVIENTO",
+                            "value": 155
+                          },
+                          {
+                            "column": "N_VELVIENTO",
+                            "value": 2.4
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/stations/{stationId}/time-series": {
+      "get": {
+        "operationId": "sta-time-series",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Serie de tiempo de una estación",
+        "description": "Últimas lecturas para graficar: las últimas 48 lecturas horarias de una automática o los últimos 31 días de una convencional.\n\nSe cuenta desde la lectura más reciente de la estación, buscando hasta tres meses hacia atrás.\n\nCada columna trae `sourceColumn`, la columna de origen del dato, y `available`, que indica si la variable tiene datos en esa frecuencia; cuando es `false`, sus valores llegan en `null`.",
+        "parameters": [
+          {
+            "name": "stationId",
+            "in": "path",
+            "required": true,
+            "description": "Código de la estación, de `/stations/actives`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "110137"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": {
+                    "columns": [
+                      {
+                        "column": "TEMPERATURA_MAXIMA",
+                        "sourceColumn": "TEMPERATURA_MAXIMA",
+                        "name": "TEMPERATURA MÁXIMA",
+                        "unit": "°C",
+                        "decimals": 1,
+                        "available": true
+                      },
+                      {
+                        "column": "TEMPERATURA_MINIMA",
+                        "sourceColumn": "TEMPERATURA_MINIMA",
+                        "name": "TEMPERATURA MÍNIMA",
+                        "unit": "°C",
+                        "decimals": 1,
+                        "available": true
+                      },
+                      {
+                        "column": "HUMEDAD_RELATIVA",
+                        "sourceColumn": "HUMEDAD_RELATIVA",
+                        "name": "HUMEDAD RELATIVA",
+                        "unit": "%",
+                        "decimals": 1,
+                        "available": true
+                      },
+                      {
+                        "column": "PRECIPITACION",
+                        "sourceColumn": "PRECIPITACION",
+                        "name": "PRECIPITACIÓN",
+                        "unit": "mm/día",
+                        "decimals": 1,
+                        "available": true
+                      }
+                    ],
+                    "readings": [
+                      {
+                        "date": "2026-10-14",
+                        "time": "",
+                        "values": [
+                          {
+                            "column": "TEMPERATURA_MAXIMA",
+                            "value": 27
+                          },
+                          {
+                            "column": "TEMPERATURA_MINIMA",
+                            "value": 7.2
+                          },
+                          {
+                            "column": "HUMEDAD_RELATIVA",
+                            "value": 63.3
+                          },
+                          {
+                            "column": "PRECIPITACION",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "date": "2026-10-15",
+                        "time": "",
+                        "values": [
+                          {
+                            "column": "TEMPERATURA_MAXIMA",
+                            "value": null
+                          },
+                          {
+                            "column": "TEMPERATURA_MINIMA",
+                            "value": 8
+                          },
+                          {
+                            "column": "HUMEDAD_RELATIVA",
+                            "value": null
+                          },
+                          {
+                            "column": "PRECIPITACION",
+                            "value": null
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/stations/{stationId}/current-weather": {
+      "get": {
+        "operationId": "sta-current-weather",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Última lectura de una estación",
+        "description": "Ficha mínima de la estación y su última lectura con datos; cada variable con su nombre, unidad, decimales y valor.",
+        "parameters": [
+          {
+            "name": "stationId",
+            "in": "path",
+            "required": true,
+            "description": "Código de la estación, de `/stations/actives`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "110137"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": {
+                    "stationId": "110137",
+                    "name": "12 DE OCTUBRE",
+                    "typeId": "M",
+                    "subTypeId": "A",
+                    "ubigeo": "190201",
+                    "latitude": "-10.60641",
+                    "longitude": "-76.52927",
+                    "altitude": 3848,
+                    "date": "15/10/2026",
+                    "time": "19:00",
+                    "variables": [
+                      {
+                        "column": "N_AIRTEMP",
+                        "name": "TEMPERATURA",
+                        "unit": "°C",
+                        "decimals": 1,
+                        "value": 13.8
+                      },
+                      {
+                        "column": "N_LLUVIA",
+                        "name": "PRECIPITACIÓN",
+                        "unit": "mm/hora",
+                        "decimals": 1,
+                        "value": 0
+                      },
+                      {
+                        "column": "N_HUMEDAD",
+                        "name": "HUMEDAD",
+                        "unit": "%",
+                        "decimals": 0,
+                        "value": 44
+                      },
+                      {
+                        "column": "N_DIRVIENTO",
+                        "name": "DIRECCIÓN DEL VIENTO",
+                        "unit": "°",
+                        "decimals": 0,
+                        "value": 350
+                      },
+                      {
+                        "column": "N_VELVIENTO",
+                        "name": "VELOCIDAD DEL VIENTO",
+                        "unit": "m/s",
+                        "decimals": 1,
+                        "value": 2.5
+                      }
+                    ]
+                  },
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/variables/{variableId}/stations": {
+      "get": {
+        "operationId": "var-stations",
+        "tags": [
+          "Estaciones"
+        ],
+        "summary": "Última medición válida de una variable por estación",
+        "description": "Estaciones automáticas publicadas con una medición válida de la variable dentro de la ventana de monitoreo, con su última medición.\n\nLa ventana la fija SENAMHI (10 horas por defecto) y no se puede cambiar. Responde 404 si la variable no existe.",
+        "parameters": [
+          {
+            "name": "variableId",
+            "in": "path",
+            "required": true,
+            "description": "Código de la variable, por ejemplo `TEMPERATURA` o `LLUVIA`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "TEMPERATURA"
+          },
+          {
+            "name": "departmentId",
+            "in": "query",
+            "required": false,
+            "description": "Código del departamento (2 dígitos).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "15"
+          },
+          {
+            "name": "provinceId",
+            "in": "query",
+            "required": false,
+            "description": "Código de la provincia dentro del departamento (2 dígitos).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "stationId": "111286",
+                      "lastValidAt": "2026-10-15T19:00:00",
+                      "value": 23.8
+                    },
+                    {
+                      "stationId": "111290",
+                      "lastValidAt": "2026-10-15T18:00:00",
+                      "value": 23.6
+                    },
+                    {
+                      "stationId": "111300",
+                      "lastValidAt": "2026-10-15T19:00:00",
+                      "value": 24.3
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/weather-warnings": {
+      "get": {
+        "operationId": "ww-search",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Búsqueda de avisos meteorológicos",
+        "description": "Avisos meteorológicos con su número, título, descripción, nivel, vigencia, estado y fenómenos, del más reciente al más antiguo. Todos los filtros son opcionales y se combinan.\n\nEl nivel de cada aviso es el mayor entre sus días.\n\nCon `ubigeo` de distrito devuelve los avisos de su provincia.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Uno o varios estados separados por coma: `issued` (emitido, aún no inicia), `active` (vigente) o `finished` (terminado).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "active"
+          },
+          {
+            "name": "ubigeo",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo INEI de un departamento (2 dígitos), provincia (4) o distrito (6).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1501"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Avisos vigentes ese día. En los meteorológicos no cuenta los días cancelados. Formato: AAAA-MM-DD.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-09-30"
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "description": "Año de inicio del aviso, con cuatro cifras.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "2026"
+          },
+          {
+            "name": "description",
+            "in": "query",
+            "required": false,
+            "description": "Texto contenido en la descripción, sin distinguir mayúsculas. `%` y `_` se buscan tal cual.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "granizo"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "description": "Nivel exacto del aviso, de 0 a 9.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "3"
+          },
+          {
+            "name": "maxLevel",
+            "in": "query",
+            "required": false,
+            "description": "Nivel máximo del aviso, incluido, de 0 a 9.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "2"
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "description": "Texto contenido en el título, sin distinguir mayúsculas. `%` y `_` se buscan tal cual.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "lluvias"
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "description": "Código del fenómeno, del catálogo «Fenómenos meteorológicos».",
+            "schema": {
+              "type": "string"
+            },
+            "example": "08"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Máximo de avisos que se devuelven, de 1 a 5000. Por defecto, 500.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "id": 29262,
+                      "title": "Descenso de temperatura diurna en la selva centro y sur - décimo segundo friaje",
+                      "description": "El SENAMHI informa que, desde el jueves 15 al viernes 16 de octubre, se prevé el descenso de la temperatura diurna, de ligera a moderada intensidad en la selva centro y sur, asociado al décimo segundo friaje del año. Este evento estará acompañado de cobertura nubosa, lluvias y ráfagas de viento con velocidades cercanas a los 45 km/h.",
+                      "number": 416,
+                      "publishedDate": "2026-10-13T16:23:53",
+                      "year": 2026,
+                      "startDate": "2026-10-15T00:00:00",
+                      "endDate": "2026-10-16T23:59:59",
+                      "level": "2",
+                      "issuedDate": "2026-10-15T00:00:00",
+                      "activeStartDate": "2026-10-15T00:00:00",
+                      "activeEndDate": "2026-10-16T23:59:59",
+                      "status": "issued",
+                      "events": [
+                        {
+                          "code": "02",
+                          "name": "Descenso de temperatura"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 29261,
+                      "title": "Lluvia en la selva - DéCIMO SEGUNDO FRIAJE",
+                      "description": "El SENAMHI informa que, desde el jueves 15 al sábado 17 de octubre, se presentarán lluvias en la selva, de moderada a fuerte intensidad, relacionadas al décimo segundo friaje del año. Esta lluvia estará acompañada de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h.",
+                      "number": 415,
+                      "publishedDate": "2026-10-13T16:09:04",
+                      "year": 2026,
+                      "startDate": "2026-10-15T00:00:00",
+                      "endDate": "2026-10-17T23:59:59",
+                      "level": "3",
+                      "issuedDate": "2026-10-15T00:00:00",
+                      "activeStartDate": "2026-10-15T00:00:00",
+                      "activeEndDate": "2026-10-17T23:59:59",
+                      "status": "issued",
+                      "events": [
+                        {
+                          "code": "08",
+                          "name": "Lluvia"
+                        }
+                      ]
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/weather-warnings/active": {
+      "get": {
+        "operationId": "ww-active",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Avisos meteorológicos vigentes",
+        "description": "Los avisos meteorológicos que rigen en este momento. Es la búsqueda con `status=active`.\n\nCon `ubigeo`, sólo los avisos cuyo día en curso cubre esa provincia o departamento.",
+        "parameters": [
+          {
+            "name": "ubigeo",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo INEI de un departamento (2 dígitos), provincia (4) o distrito (6).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1501"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "description": "Nivel exacto del aviso, de 0 a 9.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "3"
+          },
+          {
+            "name": "maxLevel",
+            "in": "query",
+            "required": false,
+            "description": "Nivel máximo del aviso, incluido, de 0 a 9.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "2"
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "description": "Código del fenómeno, del catálogo «Fenómenos meteorológicos».",
+            "schema": {
+              "type": "string"
+            },
+            "example": "08"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Máximo de avisos que se devuelven, de 1 a 5000. Por defecto, 500.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "id": 29259,
+                      "title": "Incremento de viento en la sierra sur (Extensión del Aviso 407)",
+                      "description": "El SENAMHI informa que, desde el miércoles  14 al jueves 15 de octubre, se presentará el incremento de la velocidad del viento, de moderada a fuerte intensidad, en la sierra. Además, se esperan ráfagas de viento con velocidades superiores a 45 km/h.",
+                      "number": 413,
+                      "publishedDate": "2026-10-12T16:06:54",
+                      "year": 2026,
+                      "startDate": "2026-10-14T00:00:00",
+                      "endDate": "2026-10-15T23:59:59",
+                      "level": "3",
+                      "issuedDate": "2026-10-14T00:00:00",
+                      "activeStartDate": "2026-10-14T00:00:00",
+                      "activeEndDate": "2026-10-15T23:59:59",
+                      "status": "active",
+                      "events": [
+                        {
+                          "code": "03",
+                          "name": "Incremento de viento"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 29258,
+                      "title": "Incremento de temperatura diurna en la costa y sierra (Extensión del Aviso 404)",
+                      "description": "El SENAMHI informa que, desde el miércoles 14 al viernes 16 de octubre, continuará el incremento de la temperatura diurna, de moderada a extrema intensidad en la costa y en la sierra del país. Se prevé escasa nubosidad hacia el mediodía, lo que contribuirá al aumento de los niveles de radiación ultravioleta (UV). Asimismo, se esperan ráfagas de viento con velocidades cercanas a los 40 km/h, principalmente durante las horas de la tarde. No se descarta lluvias  dispersas en la costa norte.",
+                      "number": 412,
+                      "publishedDate": "2026-10-12T15:47:27",
+                      "year": 2026,
+                      "startDate": "2026-10-14T00:00:00",
+                      "endDate": "2026-10-16T23:59:59",
+                      "level": "4",
+                      "issuedDate": "2026-10-14T00:00:00",
+                      "activeStartDate": "2026-10-14T00:00:00",
+                      "activeEndDate": "2026-10-16T23:59:59",
+                      "status": "active",
+                      "events": [
+                        {
+                          "code": "06",
+                          "name": "Incremento de temperatura"
+                        }
+                      ]
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/weather-warnings/issued": {
+      "get": {
+        "operationId": "ww-issued",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Avisos meteorológicos emitidos",
+        "description": "Avisos meteorológicos ya publicados que todavía no empiezan. Es la búsqueda con `status=issued`.",
+        "parameters": [
+          {
+            "name": "ubigeo",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo INEI de un departamento (2 dígitos), provincia (4) o distrito (6).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1501"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "description": "Nivel exacto del aviso, de 0 a 9.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "3"
+          },
+          {
+            "name": "maxLevel",
+            "in": "query",
+            "required": false,
+            "description": "Nivel máximo del aviso, incluido, de 0 a 9.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "2"
+          },
+          {
+            "name": "event",
+            "in": "query",
+            "required": false,
+            "description": "Código del fenómeno, del catálogo «Fenómenos meteorológicos».",
+            "schema": {
+              "type": "string"
+            },
+            "example": "08"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Máximo de avisos que se devuelven, de 1 a 5000. Por defecto, 500.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "id": 29262,
+                      "title": "Descenso de temperatura diurna en la selva centro y sur - décimo segundo friaje",
+                      "description": "El SENAMHI informa que, desde el jueves 15 al viernes 16 de octubre, se prevé el descenso de la temperatura diurna, de ligera a moderada intensidad en la selva centro y sur, asociado al décimo segundo friaje del año. Este evento estará acompañado de cobertura nubosa, lluvias y ráfagas de viento con velocidades cercanas a los 45 km/h.",
+                      "number": 416,
+                      "publishedDate": "2026-10-13T16:23:53",
+                      "year": 2026,
+                      "startDate": "2026-10-15T00:00:00",
+                      "endDate": "2026-10-16T23:59:59",
+                      "level": "2",
+                      "issuedDate": "2026-10-15T00:00:00",
+                      "activeStartDate": "2026-10-15T00:00:00",
+                      "activeEndDate": "2026-10-16T23:59:59",
+                      "status": "issued",
+                      "events": [
+                        {
+                          "code": "02",
+                          "name": "Descenso de temperatura"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 29261,
+                      "title": "Lluvia en la selva - DéCIMO SEGUNDO FRIAJE",
+                      "description": "El SENAMHI informa que, desde el jueves 15 al sábado 17 de octubre, se presentarán lluvias en la selva, de moderada a fuerte intensidad, relacionadas al décimo segundo friaje del año. Esta lluvia estará acompañada de descargas eléctricas y ráfagas de viento con velocidades cercanas a los 45 km/h.",
+                      "number": 415,
+                      "publishedDate": "2026-10-13T16:09:04",
+                      "year": 2026,
+                      "startDate": "2026-10-15T00:00:00",
+                      "endDate": "2026-10-17T23:59:59",
+                      "level": "3",
+                      "issuedDate": "2026-10-15T00:00:00",
+                      "activeStartDate": "2026-10-15T00:00:00",
+                      "activeEndDate": "2026-10-17T23:59:59",
+                      "status": "issued",
+                      "events": [
+                        {
+                          "code": "08",
+                          "name": "Lluvia"
+                        }
+                      ]
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/weather-warnings/{id}": {
+      "get": {
+        "operationId": "ww-detail",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Un aviso meteorológico",
+        "description": "Un aviso meteorológico por su `id`, con los mismos campos que la búsqueda.\n\nResponde 404 si el aviso no existe.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del aviso (`id` de la búsqueda).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": {
+                    "id": 29259,
+                    "title": "Incremento de viento en la sierra sur (Extensión del Aviso 407)",
+                    "description": "El SENAMHI informa que, desde el miércoles  14 al jueves 15 de octubre, se presentará el incremento de la velocidad del viento, de moderada a fuerte intensidad, en la sierra. Además, se esperan ráfagas de viento con velocidades superiores a 45 km/h.",
+                    "number": 413,
+                    "publishedDate": "2026-10-12T16:06:54",
+                    "year": 2026,
+                    "startDate": "2026-10-14T00:00:00",
+                    "endDate": "2026-10-15T23:59:59",
+                    "level": "3",
+                    "issuedDate": "2026-10-14T00:00:00",
+                    "activeStartDate": "2026-10-14T00:00:00",
+                    "activeEndDate": "2026-10-15T23:59:59",
+                    "status": "active",
+                    "events": [
+                      {
+                        "code": "03",
+                        "name": "Incremento de viento"
+                      }
+                    ]
+                  },
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/weather-warnings/{id}/days": {
+      "get": {
+        "operationId": "ww-days",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Días de un aviso meteorológico",
+        "description": "Un registro por cada día del aviso, con su nivel, descripción y las provincias afectadas. Los días cancelados vienen con `cancelled: true`.\n\nResponde 404 si el aviso no existe.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del aviso (`id` de la búsqueda).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "day": 1,
+                      "startDate": "2026-10-14T00:00:00",
+                      "endDate": "2026-10-14T23:59:59",
+                      "level": "3",
+                      "description": "El miércoles 14 de octubre, se prevén vientos con velocidades cercanas a los 40 km/h en la sierra sur.",
+                      "cancelled": false,
+                      "provinces": [
+                        {
+                          "ubigeo": "0301",
+                          "name": "ABANCAY",
+                          "department": "APURIMAC"
+                        },
+                        {
+                          "ubigeo": "0302",
+                          "name": "ANDAHUAYLAS",
+                          "department": "APURIMAC"
+                        },
+                        {
+                          "ubigeo": "0303",
+                          "name": "ANTABAMBA",
+                          "department": "APURIMAC"
+                        }
+                      ]
+                    },
+                    {
+                      "day": 2,
+                      "startDate": "2026-10-15T00:00:00",
+                      "endDate": "2026-10-15T23:59:59",
+                      "level": "3",
+                      "description": "El jueves 15 de octubre, se prevén vientos con velocidades cercanas a los 38 km/h en la sierra sur.",
+                      "cancelled": false,
+                      "provinces": [
+                        {
+                          "ubigeo": "0301",
+                          "name": "ABANCAY",
+                          "department": "APURIMAC"
+                        },
+                        {
+                          "ubigeo": "0303",
+                          "name": "ANTABAMBA",
+                          "department": "APURIMAC"
+                        },
+                        {
+                          "ubigeo": "0304",
+                          "name": "AYMARAES",
+                          "department": "APURIMAC"
+                        }
+                      ]
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/weather-warnings/layers": {
+      "get": {
+        "operationId": "ww-layers",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Capas de mapa de un aviso meteorológico",
+        "description": "Las capas WMS y WFS del GeoServer del SENAMHI para cada día afectado del aviso, de `activeStartDate` a `activeEndDate`. En WFS incluye `requestUrl`, una URL lista para descargar las zonas.\n\nCon `wms.url` y `wms.params` puedes cargar el mapa del día en QGIS o ArcGIS.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Identificador del aviso (`id` de la búsqueda).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": {
+                    "id": 29259,
+                    "number": 413,
+                    "year": 2026,
+                    "activeStartDate": "2026-10-14T00:00:00",
+                    "activeEndDate": "2026-10-15T23:59:59",
+                    "days": 2,
+                    "layers": [
+                      {
+                        "day": 1,
+                        "date": "2026-10-14",
+                        "viewparams": "qry:413_1_2026",
+                        "wms": {
+                          "url": "https://idesep.senamhi.gob.pe/geoserver/wms",
+                          "params": {
+                            "service": "WMS",
+                            "version": "1.1.1",
+                            "request": "GetMap",
+                            "layers": "g_aviso:view_aviso",
+                            "styles": "",
+                            "format": "image/png",
+                            "transparent": "true",
+                            "viewparams": "qry:413_1_2026"
+                          }
+                        },
+                        "wfs": {
+                          "url": "https://idesep.senamhi.gob.pe/geoserver/wfs",
+                          "params": {
+                            "service": "WFS",
+                            "version": "2.0.0",
+                            "request": "GetFeature",
+                            "typeNames": "g_aviso:view_aviso",
+                            "outputFormat": "application/json",
+                            "viewparams": "qry:413_1_2026"
+                          },
+                          "requestUrl": "https://idesep.senamhi.gob.pe/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=g_aviso%3Aview_aviso&outputFormat=application%2Fjson&viewparams=qry%3A413_1_2026"
+                        }
+                      },
+                      {
+                        "day": 2,
+                        "date": "2026-10-15",
+                        "viewparams": "qry:413_2_2026",
+                        "wms": {
+                          "url": "https://idesep.senamhi.gob.pe/geoserver/wms",
+                          "params": {
+                            "service": "WMS",
+                            "version": "1.1.1",
+                            "request": "GetMap",
+                            "layers": "g_aviso:view_aviso",
+                            "styles": "",
+                            "format": "image/png",
+                            "transparent": "true",
+                            "viewparams": "qry:413_2_2026"
+                          }
+                        },
+                        "wfs": {
+                          "url": "https://idesep.senamhi.gob.pe/geoserver/wfs",
+                          "params": {
+                            "service": "WFS",
+                            "version": "2.0.0",
+                            "request": "GetFeature",
+                            "typeNames": "g_aviso:view_aviso",
+                            "outputFormat": "application/json",
+                            "viewparams": "qry:413_2_2026"
+                          },
+                          "requestUrl": "https://idesep.senamhi.gob.pe/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=g_aviso%3Aview_aviso&outputFormat=application%2Fjson&viewparams=qry%3A413_2_2026"
+                        }
+                      }
+                    ]
+                  },
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/weather-warnings/events": {
+      "get": {
+        "operationId": "ww-events",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Tipo de avisos meteorológicos",
+        "description": "Catálogo de tipo de avisos con su código y nombre (lluvia, nevada, viento…). El código sirve para el filtro `event`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "code": "01",
+                      "name": "Precipitaciones"
+                    },
+                    {
+                      "code": "08",
+                      "name": "Lluvia"
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/short-term-warnings": {
+      "get": {
+        "operationId": "st-search",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Búsqueda de avisos de lluvia a corto plazo",
+        "description": "Avisos de lluvia a corto plazo con los distritos afectados, del más reciente al más antiguo. Todos los filtros son opcionales y se combinan.\n\nSe registran por distrito: un ubigeo de departamento o provincia devuelve los avisos de cualquiera de sus distritos.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Uno o varios estados separados por coma: `issued` (emitido, aún no inicia), `active` (vigente) o `finished` (terminado).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "active"
+          },
+          {
+            "name": "ubigeo",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo INEI de un departamento (2 dígitos), provincia (4) o distrito (6).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1501"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Avisos vigentes ese día. En los meteorológicos no cuenta los días cancelados. Formato: AAAA-MM-DD.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-09-30"
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "description": "Año de inicio del aviso, con cuatro cifras.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "2026"
+          },
+          {
+            "name": "description",
+            "in": "query",
+            "required": false,
+            "description": "Texto contenido en la descripción, sin distinguir mayúsculas. `%` y `_` se buscan tal cual.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "granizo"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Máximo de avisos que se devuelven, de 1 a 5000. Por defecto, 500.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "id": 350,
+                      "type": "ME",
+                      "description": "Se presenta lluvia dispersa y ligera en diversos distritos de Lima Metropolitana.",
+                      "startDate": "2026-08-09T22:24:00",
+                      "endDate": "2026-08-10T07:04:00",
+                      "publishedDate": "2026-09-03T09:54:03",
+                      "status": "finished",
+                      "districts": [
+                        {
+                          "ubigeo": "150101",
+                          "name": "LIMA",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        },
+                        {
+                          "ubigeo": "150103",
+                          "name": "ATE",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        },
+                        {
+                          "ubigeo": "150105",
+                          "name": "BREÑA",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 349,
+                      "type": "ME",
+                      "description": "lluvias acompañado de descargas eléctricas en las provincias de Putumayo, Maynas, Loreto. Además, se presentan ráfagas de viento.",
+                      "startDate": "2026-08-07T17:15:00",
+                      "endDate": "2026-08-07T23:46:00",
+                      "publishedDate": "2026-08-07T19:47:21",
+                      "status": "finished",
+                      "districts": [
+                        {
+                          "ubigeo": "160101",
+                          "name": "IQUITOS",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        },
+                        {
+                          "ubigeo": "160102",
+                          "name": "ALTO NANAY",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        },
+                        {
+                          "ubigeo": "160103",
+                          "name": "FERNANDO LORES",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        }
+                      ]
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/short-term-warnings/active": {
+      "get": {
+        "operationId": "st-active",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Avisos de lluvia a corto plazo vigentes",
+        "description": "Los avisos de lluvia a corto plazo que rigen en este momento. Es la búsqueda con `status=active`.",
+        "parameters": [
+          {
+            "name": "ubigeo",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo INEI de un departamento (2 dígitos), provincia (4) o distrito (6).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1501"
+          },
+          {
+            "name": "description",
+            "in": "query",
+            "required": false,
+            "description": "Texto contenido en la descripción, sin distinguir mayúsculas. `%` y `_` se buscan tal cual.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "granizo"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Máximo de avisos que se devuelven, de 1 a 5000. Por defecto, 500.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "id": 350,
+                      "type": "ME",
+                      "description": "Se presenta lluvia dispersa y ligera en diversos distritos de Lima Metropolitana.",
+                      "startDate": "2026-08-09T22:24:00",
+                      "endDate": "2026-08-10T07:04:00",
+                      "publishedDate": "2026-09-03T09:54:03",
+                      "status": "finished",
+                      "districts": [
+                        {
+                          "ubigeo": "150101",
+                          "name": "LIMA",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        },
+                        {
+                          "ubigeo": "150103",
+                          "name": "ATE",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        },
+                        {
+                          "ubigeo": "150105",
+                          "name": "BREÑA",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 349,
+                      "type": "ME",
+                      "description": "lluvias acompañado de descargas eléctricas en las provincias de Putumayo, Maynas, Loreto. Además, se presentan ráfagas de viento.",
+                      "startDate": "2026-08-07T17:15:00",
+                      "endDate": "2026-08-07T23:46:00",
+                      "publishedDate": "2026-08-07T19:47:21",
+                      "status": "finished",
+                      "districts": [
+                        {
+                          "ubigeo": "160101",
+                          "name": "IQUITOS",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        },
+                        {
+                          "ubigeo": "160102",
+                          "name": "ALTO NANAY",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        },
+                        {
+                          "ubigeo": "160103",
+                          "name": "FERNANDO LORES",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        }
+                      ]
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/short-term-warnings/issued": {
+      "get": {
+        "operationId": "st-issued",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Avisos de lluvia a corto plazo emitidos",
+        "description": "Avisos de lluvia a corto plazo ya publicados que todavía no empiezan. Es la búsqueda con `status=issued`.",
+        "parameters": [
+          {
+            "name": "ubigeo",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo INEI de un departamento (2 dígitos), provincia (4) o distrito (6).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1501"
+          },
+          {
+            "name": "description",
+            "in": "query",
+            "required": false,
+            "description": "Texto contenido en la descripción, sin distinguir mayúsculas. `%` y `_` se buscan tal cual.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "granizo"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Máximo de avisos que se devuelven, de 1 a 5000. Por defecto, 500.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": "100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "id": 350,
+                      "type": "ME",
+                      "description": "Se presenta lluvia dispersa y ligera en diversos distritos de Lima Metropolitana.",
+                      "startDate": "2026-08-09T22:24:00",
+                      "endDate": "2026-08-10T07:04:00",
+                      "publishedDate": "2026-09-03T09:54:03",
+                      "status": "finished",
+                      "districts": [
+                        {
+                          "ubigeo": "150101",
+                          "name": "LIMA",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        },
+                        {
+                          "ubigeo": "150103",
+                          "name": "ATE",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        },
+                        {
+                          "ubigeo": "150105",
+                          "name": "BREÑA",
+                          "province": "LIMA",
+                          "department": "LIMA"
+                        }
+                      ]
+                    },
+                    {
+                      "id": 349,
+                      "type": "ME",
+                      "description": "lluvias acompañado de descargas eléctricas en las provincias de Putumayo, Maynas, Loreto. Además, se presentan ráfagas de viento.",
+                      "startDate": "2026-08-07T17:15:00",
+                      "endDate": "2026-08-07T23:46:00",
+                      "publishedDate": "2026-08-07T19:47:21",
+                      "status": "finished",
+                      "districts": [
+                        {
+                          "ubigeo": "160101",
+                          "name": "IQUITOS",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        },
+                        {
+                          "ubigeo": "160102",
+                          "name": "ALTO NANAY",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        },
+                        {
+                          "ubigeo": "160103",
+                          "name": "FERNANDO LORES",
+                          "province": "MAYNAS",
+                          "department": "LORETO"
+                        }
+                      ]
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/short-term-warnings/{id}": {
+      "get": {
+        "operationId": "st-detail",
+        "tags": [
+          "Avisos y riesgos"
+        ],
+        "summary": "Un aviso de lluvia a corto plazo",
+        "description": "Un aviso de lluvia a corto plazo por su `id`, con sus distritos afectados.\n\nResponde 404 si el aviso no existe.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del aviso (`id` de la búsqueda).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": {
+                    "id": 350,
+                    "type": "ME",
+                    "description": "Se presenta lluvia dispersa y ligera en diversos distritos de Lima Metropolitana.",
+                    "startDate": "2026-08-09T22:24:00",
+                    "endDate": "2026-08-10T07:04:00",
+                    "publishedDate": "2026-09-03T09:54:03",
+                    "status": "finished",
+                    "districts": [
+                      {
+                        "ubigeo": "150101",
+                        "name": "LIMA",
+                        "province": "LIMA",
+                        "department": "LIMA"
+                      },
+                      {
+                        "ubigeo": "150103",
+                        "name": "ATE",
+                        "province": "LIMA",
+                        "department": "LIMA"
+                      },
+                      {
+                        "ubigeo": "150105",
+                        "name": "BREÑA",
+                        "province": "LIMA",
+                        "department": "LIMA"
+                      }
+                    ]
+                  },
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/locations/departments": {
+      "get": {
+        "operationId": "loc-departments",
+        "tags": [
+          "Territorio"
+        ],
+        "summary": "Departamentos",
+        "description": "Los departamentos del Perú con su ubigeo de 2 dígitos.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "ubigeo": "01",
+                      "name": "AMAZONAS"
+                    },
+                    {
+                      "ubigeo": "02",
+                      "name": "ANCASH"
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/locations/provinces": {
+      "get": {
+        "operationId": "loc-provinces",
+        "tags": [
+          "Territorio"
+        ],
+        "summary": "Provincias",
+        "description": "Las provincias con su ubigeo de 4 dígitos. Con `department`, sólo las de ese departamento.",
+        "parameters": [
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo del departamento, 2 dígitos.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "15"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "ubigeo": "1501",
+                      "name": "LIMA",
+                      "department": "LIMA"
+                    },
+                    {
+                      "ubigeo": "1502",
+                      "name": "BARRANCA",
+                      "department": "LIMA"
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    },
+    "/locations/districts": {
+      "get": {
+        "operationId": "loc-districts",
+        "tags": [
+          "Territorio"
+        ],
+        "summary": "Distritos",
+        "description": "Los distritos con su ubigeo de 6 dígitos y su provincia y departamento. Se pueden filtrar por departamento o por provincia.",
+        "parameters": [
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo del departamento, 2 dígitos.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "15"
+          },
+          {
+            "name": "province",
+            "in": "query",
+            "required": false,
+            "description": "Ubigeo de la provincia, 4 dígitos.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1501"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": null,
+                  "trace": null,
+                  "data": [
+                    {
+                      "ubigeo": "150101",
+                      "name": "LIMA",
+                      "province": "LIMA",
+                      "department": "LIMA"
+                    },
+                    {
+                      "ubigeo": "150102",
+                      "name": "ANCON",
+                      "province": "LIMA",
+                      "department": "LIMA"
+                    }
+                  ],
+                  "validations": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos"
+          },
+          "404": {
+            "description": "Recurso inexistente"
+          },
+          "503": {
+            "description": "La fuente de datos no está disponible"
+          }
+        }
+      }
+    }
+  }
+}

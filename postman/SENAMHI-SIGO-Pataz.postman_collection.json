@@ -1,0 +1,183 @@
+{
+  "info": {
+    "name": "SENAMHI + SIGO-Pataz",
+    "description": "Coleccion para probar directamente SENAMHI Observatorio y los endpoints locales de SIGO-Pataz.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "senamhi_base",
+      "value": "https://interoperabilidad.senamhi.gob.pe/api"
+    },
+    {
+      "key": "senamhi_key",
+      "value": ""
+    },
+    {
+      "key": "sigo_base",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "SENAMHI",
+      "item": [
+        {
+          "name": "Tiempo actual - Alta Jalca",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{senamhi_key}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{senamhi_base}}/stations/110137/current-weather"
+          }
+        },
+        {
+          "name": "Tiempo actual - Valle Calido",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{senamhi_key}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{senamhi_base}}/stations/111286/current-weather"
+          }
+        },
+        {
+          "name": "Tiempo actual - Quebrada Empinada",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{senamhi_key}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{senamhi_base}}/stations/111290/current-weather"
+          }
+        },
+        {
+          "name": "Serie temporal - Valle Calido",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{senamhi_key}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{senamhi_base}}/stations/111286/time-series"
+          }
+        },
+        {
+          "name": "Lecturas mensuales - Valle Calido",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{senamhi_key}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{senamhi_base}}/stations/111286/readings?period=202611",
+              "host": [
+                "{{senamhi_base}}"
+              ],
+              "path": [
+                "stations",
+                "111286",
+                "readings"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "202611"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Avisos activos - La Libertad",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{senamhi_key}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{senamhi_base}}/weather-warnings/active?ubigeo=130801&limit=100",
+              "host": [
+                "{{senamhi_base}}"
+              ],
+              "path": [
+                "weather-warnings",
+                "active"
+              ],
+              "query": [
+                {
+                  "key": "ubigeo",
+                  "value": "130801"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "SIGO-Pataz",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{sigo_base}}/api/health"
+          }
+        },
+        {
+          "name": "Cartera con clima integrado",
+          "request": {
+            "method": "GET",
+            "url": "{{sigo_base}}/api/cartera"
+          }
+        },
+        {
+          "name": "Simular What-If",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_logistica\": \"Base_Maranon\",\n  \"excedente_stock_pct\": 15,\n  \"presupuesto_flete_usd\": 10000,\n  \"objetivo\": \"Reasignar excedentes de almacen\"\n}"
+            },
+            "url": "{{sigo_base}}/api/simular-what-if"
+          }
+        }
+      ]
+    }
+  ]
+}

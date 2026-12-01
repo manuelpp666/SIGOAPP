@@ -186,7 +186,9 @@ export default function ViabilityView({
                     <div className="flex items-center gap-1.5">
                       {getClimateIcon(p.climateSENAMHI)}
                       <span className="font-semibold text-[#111F1A] leading-snug">
-                        {p.clima ? `${p.clima.temp_minima_c}°C mín • ${p.clima.precipitacion_mm} mm` : p.climateSENAMHI}
+                        {p.clima
+                          ? `${p.clima.temp_minima_c != null ? `${p.clima.temp_minima_c}°C mín` : 'Temperatura no disponible'} • ${p.clima.precipitacion_mm != null ? `${p.clima.precipitacion_mm} mm` : 'Precipitación no disponible'}`
+                          : p.climateSENAMHI}
                       </span>
                     </div>
                     <p className="text-[11px] text-[#5A605C] leading-snug mt-0.5 truncate max-w-[240px]">

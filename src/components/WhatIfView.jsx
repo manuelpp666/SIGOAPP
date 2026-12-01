@@ -14,36 +14,8 @@ import {
   CheckCircle2,
   ShieldCheck
 } from 'lucide-react';
-import { simularWhatIfAPI } from '../services/api';
+import { fetchCartera, simularWhatIfAPI } from '../services/api';
 import SystemPrecisionModal from './SystemPrecisionModal';
-
-// Metadata climática de respaldo en vivo por base
-const BASES_CLIMA_INFO = {
-  'Base Lavasen': {
-    estacion: '110137 (Alta Jalca)',
-    tempMin: '2.8°C',
-    precip: '14.5 mm',
-    nivelAviso: 2,
-    evento: 'Aviso N° 045: Descenso térmico nocturno (Heladas)',
-    colorAviso: 'bg-[#FFF4E6] text-[#D77009] border-[#F67901]'
-  },
-  'Base Marañón': {
-    estacion: '111286 (Valle Cálido)',
-    tempMin: '12.4°C',
-    precip: '5.2 mm',
-    nivelAviso: 0,
-    evento: 'Condición meteorológica favorable en valle',
-    colorAviso: 'bg-[#E1EEE7] text-[#1B6B3A] border-[#C5DACF]'
-  },
-  'Base Pataz': {
-    estacion: '111290 (Quebrada Empinada)',
-    tempMin: '8.5°C',
-    precip: '22.0 mm',
-    nivelAviso: 3,
-    evento: 'Aviso N° 052: Precipitaciones intensas y riesgo vial',
-    colorAviso: 'bg-[#FFF4E6] text-[#B62F2C] border-[#B62F2C]'
-  }
-};
 
 export default function WhatIfView({
   selectedEje,
@@ -72,6 +44,7 @@ export default function WhatIfView({
   const [isProcessing, setIsProcessing] = useState(false);
   const [simulationResult, setSimulationResult] = useState(null);
   const [isPrecisionModalOpen, setIsPrecisionModalOpen] = useState(false);
+  const [climaEnVivo, setClimaEnVivo] = useState(null);
   const debounceTimerRef = useRef(null);
 
   // Escenarios guardados para el Comité de Coordinación (Bitácora)
@@ -111,8 +84,46 @@ export default function WhatIfView({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preselectedProjectId, preselectedBase]);
 
-  // Clima de la base actual
-  const climaBase = BASES_CLIMA_INFO[baseOrigen] || BASES_CLIMA_INFO['Base Lavasen'];
+  // La tarjeta climática usa /api/cartera y se actualiza al cambiar la base.
+  useEffect(() => {
+    let active = true;
+
+    const cargarClima = async () => {
+      const cartera = await fetchCartera();
+      if (!active || !Array.isArray(cartera)) return;
+
+      const proyectoBase = cartera.find((p) =>
+        (p.base || p.base_logistica)?.replace('_', ' ') === baseOrigen
+      );
+      if (proyectoBase?.clima) {
+        setClimaEnVivo(proyectoBase.clima);
+      }
+    };
+
+    cargarClima();
+    return () => {
+      active = false;
+    };
+  }, [baseOrigen]);
+
+  const getAvisoColor = (nivel) => {
+    if (Number(nivel) >= 3) return 'bg-[#FFF4E6] text-[#B62F2C] border-[#B62F2C]/30';
+    if (Number(nivel) >= 1) return 'bg-[#FFF4E6] text-[#D77009] border-[#F67901]/30';
+    return 'bg-[#E1EEE7] text-[#1B6B3A] border-[#C5DACF]';
+  };
+
+  const climaBase = {
+    tempMin: climaEnVivo?.temp_minima_c != null
+      ? `${climaEnVivo.temp_minima_c}°C`
+      : 'Temperatura no disponible',
+    precip: climaEnVivo?.precipitacion_mm != null
+      ? `${climaEnVivo.precipitacion_mm} mm`
+      : 'Precipitación no disponible',
+    nivelAviso: Number(climaEnVivo?.nivel_aviso_senamhi ?? 0),
+    evento: climaEnVivo?.evento_nombre || 'Consultando SENAMHI...',
+    estacion: `${climaEnVivo?.estacion_id || 'Sin estación'} (${climaEnVivo?.fuente || 'SENAMHI'})`,
+    colorAviso: getAvisoColor(climaEnVivo?.nivel_aviso_senamhi)
+  };
 
   // 1. RESOLUCIÓN INMEDIATA DEL PROYECTO EVALUADO
   const targetProject = useMemo(() => {
@@ -203,6 +214,16 @@ export default function WhatIfView({
 
       if (resp && resp.status === 'success') {
         const capSim = resp.simulado.capacidad_segura_pct ?? resp.simulado.cumplimiento_ia_pct;
+        if (resp.condicion_climatica_real) {
+          setClimaEnVivo({
+            temp_minima_c: resp.condicion_climatica_real.temp_minima_c,
+            precipitacion_mm: resp.condicion_climatica_real.precipitacion_mm,
+            nivel_aviso_senamhi: resp.condicion_climatica_real.nivel_aviso,
+            evento_nombre: resp.condicion_climatica_real.evento,
+            estacion_id: resp.condicion_climatica_real.estacion,
+            fuente: resp.condicion_climatica_real.fuente
+          });
+        }
         setSimulationResult({
           codigo_escenario: resp.codigo_escenario || `ESC-0${savedScenarios.length + 1}`,
           simulado: {
