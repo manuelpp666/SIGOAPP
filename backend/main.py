@@ -309,7 +309,7 @@ class SenamhiService:
 senamhi_service = SenamhiService(SENAMHI_API_KEY)
 
 # --------------------------------------------------------------------------
-# 3. BASE DE DATOS EN MEMORIA DE LA CARTERA POA 2026 (10 PROYECTOS)
+# 3. BASE DE DATOS EN MEMORIA DE LA CARTERA POA 2026
 # --------------------------------------------------------------------------
 # Proyectos oficiales con mapeo exacto de nombres para compatibilidad con el pipeline ML
 PROYECTOS_INICIALES: List[Dict[str, Any]] = [
@@ -552,6 +552,150 @@ PROYECTOS_INICIALES: List[Dict[str, Any]] = [
         "decision": "Aprobar cronograma de inducción pedagógica docente",
         "hasDeficit": False,
         "approved": False
+    },
+    {
+        "id": "PRJ-11",
+        "name": "Restauración de Andenes Altoandinos",
+        "proyecto_poa": "Papa resistente a la rancha (COD 2323)",
+        "eje": "Investigación Agraria",
+        "eje_estrategico": "Investigacion_Agraria",
+        "base": "Base Lavasen",
+        "base_logistica": "Base_Lavasen",
+        "distrito": "Sitabamba",
+        "piso_ecologico": "Alta_Jalca",
+        "stockP1": 42,
+        "stock_almacen_pct": 42.0,
+        "stockLabel": "42% disponible (Déficit piedra y geotextil)",
+        "stockItems": "Geotextil, semilla forrajera y herramientas",
+        "ejecucion_gasto_pct": 38.0,
+        "declared": 260,
+        "unit": "ha",
+        "budgetUSD": 360000,
+        "savingsAvoidedUSD": 52000,
+        "families": 95,
+        "decision": "Suspender inicio y reprogramar para temporada seca",
+        "hasDeficit": True,
+        "approved": False
+    },
+    {
+        "id": "PRJ-12",
+        "name": "Centro Piloto de Agroprocesamiento",
+        "proyecto_poa": "Riego Tecnificado Chuquitambo (COD 2305)",
+        "eje": "Desarrollo Económico",
+        "eje_estrategico": "Desarrollo_Economico",
+        "base": "Base Marañón",
+        "base_logistica": "Base_Maranon",
+        "distrito": "Taurija",
+        "piso_ecologico": "Valle_Calido",
+        "stockP1": 55,
+        "stock_almacen_pct": 55.0,
+        "stockLabel": "55% disponible (Faltan equipos sanitarios)",
+        "stockItems": "Equipos de lavado, envasado y panel eléctrico",
+        "ejecucion_gasto_pct": 43.0,
+        "declared": 18,
+        "unit": "meses",
+        "budgetUSD": 420000,
+        "savingsAvoidedUSD": 39000,
+        "families": 130,
+        "decision": "Reducir alcance y contratar suministro alternativo",
+        "hasDeficit": True,
+        "approved": False
+    },
+    {
+        "id": "PRJ-13",
+        "name": "Saneamiento de Microcuencas",
+        "proyecto_poa": "Fortalecimiento JASS y Agua Pias (COD 2310)",
+        "eje": "Agua y Gobernanza JASS",
+        "eje_estrategico": "Agua_y_JASS",
+        "base": "Base Pataz",
+        "base_logistica": "Base_Pataz",
+        "distrito": "Huancaspata",
+        "piso_ecologico": "Quebrada_Empinada",
+        "stockP1": 48,
+        "stock_almacen_pct": 48.0,
+        "stockLabel": "48% disponible (Déficit geomembrana)",
+        "stockItems": "Geomembrana, tuberías de gran diámetro y válvulas",
+        "ejecucion_gasto_pct": 35.0,
+        "declared": 4200,
+        "unit": "m",
+        "budgetUSD": 480000,
+        "savingsAvoidedUSD": 61000,
+        "families": 275,
+        "decision": "Bloquear desembolso hasta asegurar insumos y vía",
+        "hasDeficit": True,
+        "approved": False
+    },
+    {
+        "id": "PRJ-14",
+        "name": "Rehabilitación de Puestos de Salud",
+        "proyecto_poa": "Unidos por la Salud - Anemia <36m (COD 2301)",
+        "eje": "Salud y Nutrición",
+        "eje_estrategico": "Salud_y_Nutricion",
+        "base": "Base Pataz",
+        "base_logistica": "Base_Pataz",
+        "distrito": "Santiago de Chuco",
+        "piso_ecologico": "Quebrada_Empinada",
+        "stockP1": 58,
+        "stock_almacen_pct": 58.0,
+        "stockLabel": "58% disponible (Faltan equipos médicos)",
+        "stockItems": "Instrumental, mobiliario y suministros clínicos",
+        "ejecucion_gasto_pct": 40.0,
+        "declared": 8,
+        "unit": "puestos",
+        "budgetUSD": 390000,
+        "savingsAvoidedUSD": 33000,
+        "families": 620,
+        "decision": "Reprogramar obra y priorizar transferencias médicas",
+        "hasDeficit": True,
+        "approved": False
+    },
+    {
+        "id": "PRJ-15",
+        "name": "Laboratorio Ambiental Móvil",
+        "proyecto_poa": "Integracion Escolar y Seguimiento (COD 2303)",
+        "eje": "Educación e Innovación",
+        "eje_estrategico": "Educacion_e_Innovacion",
+        "base": "Base Lavasen",
+        "base_logistica": "Base_Lavasen",
+        "distrito": "Challas",
+        "piso_ecologico": "Alta_Jalca",
+        "stockP1": 62,
+        "stock_almacen_pct": 62.0,
+        "stockLabel": "62% disponible (Equipo incompleto)",
+        "stockItems": "Reactivos, microscopios y módulos de análisis",
+        "ejecucion_gasto_pct": 48.0,
+        "declared": 24,
+        "unit": "instituciones",
+        "budgetUSD": 330000,
+        "savingsAvoidedUSD": 28000,
+        "families": 210,
+        "decision": "Condicionar lanzamiento a completar reactivos",
+        "hasDeficit": True,
+        "approved": False
+    },
+    {
+        "id": "PRJ-16",
+        "name": "Plantaciones Forestales con Riego",
+        "proyecto_poa": "Cultivo de Pitahaya y Bionegocios (COD 2317)",
+        "eje": "Investigación Agraria",
+        "eje_estrategico": "Investigacion_Agraria",
+        "base": "Base Marañón",
+        "base_logistica": "Base_Maranon",
+        "distrito": "Cochorco",
+        "piso_ecologico": "Valle_Calido",
+        "stockP1": 36,
+        "stock_almacen_pct": 36.0,
+        "stockLabel": "36% disponible (Déficit plantones y tubería)",
+        "stockItems": "Plantones nativos, cintas de riego y fitosanitarios",
+        "ejecucion_gasto_pct": 31.0,
+        "declared": 600,
+        "unit": "ha",
+        "budgetUSD": 410000,
+        "savingsAvoidedUSD": 47000,
+        "families": 165,
+        "decision": "No ejecutar hasta asegurar agua, plantones y riego",
+        "hasDeficit": True,
+        "approved": False
     }
 ]
 
@@ -567,6 +711,12 @@ INSUMOS_CLAVE_MAP = {
     "PRJ-08": "kits médicos",
     "PRJ-09": "mallas y semillas",
     "PRJ-10": "tablets y paneles solares",
+    "PRJ-11": "geotextil y semilla forrajera",
+    "PRJ-12": "equipos sanitarios y panel eléctrico",
+    "PRJ-13": "geomembrana y tuberías",
+    "PRJ-14": "equipos médicos e instrumental",
+    "PRJ-15": "reactivos y microscopios",
+    "PRJ-16": "plantones y cintas de riego",
 }
 
 db_proyectos: List[Dict[str, Any]] = []
@@ -796,7 +946,7 @@ class AplicarEscenarioRequest(BaseModel):
 @app.get("/api/cartera")
 def get_cartera():
     """
-    Devuelve los 10 proyectos del POA 2026 integrando:
+    Devuelve los proyectos del POA 2026 integrando:
     - Datos físicos de almacén P1
     - Gasto contable SISGEAP
     - Clima oficial SENAMHI en tiempo real

@@ -159,7 +159,7 @@ export default function WarehouseView({ onOpenQRModal }) {
               Inventario de Insumos y Materiales de Cartera
             </h2>
             <p className="text-xs text-[#5A605C] mt-0.5">
-              Control de existencias físicas en tiempo real cruzado con la demanda de los 27 proyectos POA 2026.
+              Control de existencias físicas en tiempo real cruzado con la demanda de la cartera POA 2026.
             </p>
           </div>
 

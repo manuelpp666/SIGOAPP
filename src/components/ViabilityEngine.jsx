@@ -79,7 +79,7 @@ export default function ViabilityEngine({
             </span>
           </div>
           <p className="text-xs text-[#5A605C] mt-1">
-            Evaluación multidimensional de lanzamiento para evitar quiebres y pérdidas agronómicas en los 27 proyectos.
+            Evaluación multidimensional de lanzamiento para evitar quiebres y pérdidas agronómicas en la cartera POA.
           </p>
         </div>
 

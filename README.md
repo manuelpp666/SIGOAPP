@@ -81,7 +81,7 @@ npm run dev
 Inicia concurrentemente el servidor de Vite (`http://localhost:5173`) y la API FastAPI (`http://localhost:8000/api`).
 
 ### 2. Endpoints del Backend FastAPI (`/backend`)
-- `GET /api/cartera`: Devuelve los 10 proyectos del POA 2026 evaluados en vivo con `modelo_sigo_pataz.pkl` y clima real de SENAMHI.
+- `GET /api/cartera`: Devuelve los proyectos del POA 2026 evaluados en vivo con `modelo_sigo_pataz.pkl` y clima real de SENAMHI.
 - `POST /api/registrar-campo`: Registra un avance de campo (App P1), audita sobrestimaciones y calcula la capacidad segura p85.
 - `POST /api/simular-what-if`: Simula escenarios gerenciales efímeros (Recomendación Automática IA vs Selección Manual) con clima real de SENAMHI.
 - `POST /api/proyectos/{id}/aprobar-decision`: Aprueba oficialmente la decisión gerencial para el proyecto.
