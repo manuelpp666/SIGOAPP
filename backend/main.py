@@ -68,6 +68,7 @@ BASES_METADATA = {
     "Base_Lavasen": {
         "nombre_comun": "Base Lavasen",
         "ubigeo": "130902",           # Chugay
+        "province_id": "09",          # Sánchez Carrión
         "estacion_id": "110137",      # Alta Jalca
         "piso_ecologico": "Alta_Jalca",
         "distrito_ref": "Chugay",
@@ -85,6 +86,7 @@ BASES_METADATA = {
     "Base_Maranon": {
         "nombre_comun": "Base Marañón",
         "ubigeo": "130801",           # Tayabamba
+        "province_id": "08",          # Pataz
         "estacion_id": "111286",      # Valle Cálido
         "piso_ecologico": "Valle_Calido",
         "distrito_ref": "Tayabamba",
@@ -102,6 +104,7 @@ BASES_METADATA = {
     "Base_Pataz": {
         "nombre_comun": "Base Pataz",
         "ubigeo": "130809",           # Pataz
+        "province_id": "08",          # Pataz
         "estacion_id": "111290",      # Quebrada Empinada
         "piso_ecologico": "Quebrada_Empinada",
         "distrito_ref": "Pataz",
@@ -133,7 +136,7 @@ def _normalize_base_key(base_logistica: Optional[str]) -> Optional[str]:
 
 
 class SenamhiService:
-    def __init__(self, api_key: str, cache_ttl_seconds: int = 10800):
+    def __init__(self, api_key: str, cache_ttl_seconds: int = 300):
         self.api_key = api_key
         self.cache_ttl = cache_ttl_seconds
         self.cache: Dict[str, Dict[str, Any]] = {}
@@ -204,6 +207,148 @@ class SenamhiService:
         if not values:
             return None
         return round((min(values) if "TEMPERATURA_MINIMA" in column else sum(values)), 1)
+
+    def _fetch_reporting_station(
+        self, headers: Dict[str, str], preferred_station_id: str, province_id: str
+    ) -> Optional[Dict[str, Any]]:
+        url = f"{SENAMHI_BASE_URL}/stations/reporting"
+        queries = (
+            {"departmentId": "13", "provinceId": province_id},
+            {"departmentId": "13"},
+        )
+        for params in queries:
+            try:
+                resp = requests.get(url, headers=headers, params=params, timeout=5)
+                if resp.status_code != 200:
+                    logger.warning(
+                        f"SENAMHI /stations/reporting respondió HTTP {resp.status_code} "
+                        f"para filtros {params}."
+                    )
+                    continue
+
+                payload = resp.json()
+                data = payload.get("data", []) if isinstance(payload, dict) else []
+                if not isinstance(data, list):
+                    continue
+
+                reporting_stations = [
+                    station for station in data
+                    if isinstance(station, dict)
+                    and isinstance(station.get("ubigeo"), str)
+                    and station["ubigeo"].startswith("13")
+                    and station.get("stationId") is not None
+                ]
+                if not reporting_stations:
+                    continue
+
+                preferred_station = next(
+                    (
+                        station for station in reporting_stations
+                        if str(station["stationId"]) == preferred_station_id
+                    ),
+                    None
+                )
+                return preferred_station or reporting_stations[0]
+            except (requests.RequestException, ValueError) as e:
+                logger.warning(
+                    f"Error consultando SENAMHI /stations/reporting con filtros {params}: {e}"
+                )
+
+        return None
+
+    def _fetch_warning_records(
+        self, headers: Dict[str, str], warning_type: str, ubigeo: str
+    ) -> List[Dict[str, Any]]:
+        url = f"{SENAMHI_BASE_URL}/{warning_type}/active"
+        try:
+            resp = requests.get(
+                url,
+                headers=headers,
+                params={"ubigeo": ubigeo},
+                timeout=5
+            )
+            if resp.status_code != 200:
+                logger.warning(
+                    f"SENAMHI /{warning_type}/active respondió HTTP {resp.status_code} "
+                    f"para ubigeo {ubigeo}."
+                )
+                return []
+
+            payload = resp.json()
+            data = payload.get("data", []) if isinstance(payload, dict) else []
+            if isinstance(data, list):
+                return [record for record in data if isinstance(record, dict)]
+        except (requests.RequestException, ValueError) as e:
+            logger.warning(
+                f"Error consultando SENAMHI /{warning_type}/active para ubigeo {ubigeo}: {e}"
+            )
+
+        return []
+
+    def _get_senamhi_warnings(
+        self, headers: Dict[str, str], district_ubigeo: str
+    ) -> Dict[str, Any]:
+        for warning_type, default_level in (
+            ("weather-warnings", 0),
+            ("short-term-warnings", 1),
+        ):
+            for warning_ubigeo in (district_ubigeo, "13"):
+                records = self._fetch_warning_records(
+                    headers, warning_type, warning_ubigeo
+                )
+                for record in records:
+                    try:
+                        level = int(record.get("level", default_level))
+                    except (TypeError, ValueError):
+                        logger.warning(
+                            f"SENAMHI devolvió un nivel de aviso inválido "
+                            f"para ubigeo {warning_ubigeo}."
+                        )
+                        continue
+
+                    events = record.get("events", [])
+                    first_event = (
+                        events[0]
+                        if isinstance(events, list)
+                        and events
+                        and isinstance(events[0], dict)
+                        else {}
+                    )
+                    code = self._normalize_code(first_event.get("code", "00"))
+                    event_name = (
+                        first_event.get("name")
+                        or record.get("title")
+                        or f"Aviso nivel {level}"
+                    )
+                    return {
+                        "nivel_aviso_senamhi": level,
+                        "codigo_evento_senamhi": code,
+                        "evento_nombre": event_name,
+                        "has_official_alert": True,
+                    }
+
+        return {
+            "nivel_aviso_senamhi": 0,
+            "codigo_evento_senamhi": "00",
+            "evento_nombre": "Sin avisos meteorológicos vigentes",
+            "has_official_alert": False,
+        }
+
+    @staticmethod
+    def _combine_official_warnings(
+        weather: Dict[str, Any], warnings: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        if not warnings["has_official_alert"]:
+            return weather
+
+        combined = dict(weather)
+        combined.update({
+            "nivel_aviso_senamhi": warnings["nivel_aviso_senamhi"],
+            "codigo_evento_senamhi": warnings["codigo_evento_senamhi"],
+            "evento_nombre": warnings["evento_nombre"],
+            "fuente": "Open-Meteo + SENAMHI (avisos La Libertad)",
+        })
+        return combined
 
     def _fetch_senamhi_station(self, station_id: str, headers: Dict[str, str]) -> Dict[str, Any]:
         station_result = {"temp_minima_c": None, "precipitacion_mm": None}
@@ -316,40 +461,43 @@ class SenamhiService:
         headers = {"apikey": self.api_key}
         ubigeo = meta["ubigeo"]
         station_id = meta["estacion_id"]
-
-        nivel_aviso = 0
-        codigo_evento = "00"
-        evento_nombre = "Sin avisos meteorológicos vigentes"
-        temp_min = None
-        precip = None
-        fuente = "API SENAMHI en vivo"
+        warnings = {
+            "nivel_aviso_senamhi": 0,
+            "codigo_evento_senamhi": "00",
+            "evento_nombre": "Sin avisos meteorológicos vigentes",
+            "has_official_alert": False,
+        }
 
         try:
-            # 1. Consultar avisos meteorológicos activos
-            url_warnings = f"{SENAMHI_BASE_URL}/weather-warnings/active?ubigeo={ubigeo}"
-            resp = requests.get(url_warnings, headers=headers, timeout=5)
-            if resp.status_code == 200:
-                payload = resp.json().get("data", [])
-                if isinstance(payload, list) and len(payload) > 0:
-                    first = payload[0]
-                    nivel_aviso = int(first.get("level", 0))
-                    events = first.get("events", [])
-                    if events and isinstance(events, list) and len(events) > 0:
-                        raw_code = events[0].get("code", "00")
-                        codigo_evento = self._normalize_code(raw_code)
-                        evento_nombre = events[0].get("name", first.get("title", "Aviso meteorológico activo"))
-                    else:
-                        evento_nombre = first.get("title", f"Aviso nivel {nivel_aviso}")
-                else:
-                    url_short = f"{SENAMHI_BASE_URL}/short-term-warnings/active?ubigeo={ubigeo}"
-                    resp_s = requests.get(url_short, headers=headers, timeout=5)
-                    if resp_s.status_code == 200:
-                        p_s = resp_s.json().get("data", [])
-                        if isinstance(p_s, list) and len(p_s) > 0:
-                            nivel_aviso = int(p_s[0].get("level", 1))
-                            evento_nombre = p_s[0].get("title", "Aviso corto plazo SENAMHI")
+            warnings = self._get_senamhi_warnings(headers, ubigeo)
+            reporting_station = self._fetch_reporting_station(
+                headers, station_id, meta["province_id"]
+            )
+            if reporting_station is None:
+                logger.warning(
+                    f"No hay estaciones SENAMHI reportando en La Libertad para {norm_key}. "
+                    "Intentando Open-Meteo con las coordenadas de la base y conservando "
+                    "los avisos oficiales."
+                )
+                open_meteo_res = self._fetch_open_meteo(
+                    meta["lat"], meta["lon"], station_id, ubigeo
+                )
+                if open_meteo_res:
+                    open_meteo_res = self._combine_official_warnings(
+                        open_meteo_res, warnings
+                    )
+                    return self._cache_weather(norm_key, open_meteo_res, provider_mode)
+                unavailable = self._unavailable_weather(meta, norm_key, provider_mode)
+                return self._cache_weather(
+                    norm_key,
+                    self._combine_official_warnings(unavailable, warnings),
+                    provider_mode
+                )
 
-            # 2. Leer clima observado con el formato real del OpenAPI:
+            station_id = str(reporting_station["stationId"])
+            station_ubigeo = str(reporting_station["ubigeo"])
+
+            # Leer clima observado con el formato real del OpenAPI:
             # /current-weather devuelve variables[] y /time-series devuelve readings[].values[].
             station_result = self._fetch_senamhi_station(station_id, headers)
             temp_min = station_result["temp_minima_c"]
@@ -358,35 +506,54 @@ class SenamhiService:
             if temp_min is None or precip is None:
                 logger.warning(
                     f"SENAMHI no devolvió temperatura y precipitación para {norm_key}. "
-                    "Intentando Open-Meteo satelital."
+                    "Intentando Open-Meteo con las coordenadas de la base."
                 )
                 open_meteo_res = self._fetch_open_meteo(
                     meta["lat"], meta["lon"], station_id, ubigeo
                 )
                 if open_meteo_res:
+                    open_meteo_res = self._combine_official_warnings(
+                        open_meteo_res, warnings
+                    )
                     return self._cache_weather(norm_key, open_meteo_res, provider_mode)
-                return self._unavailable_weather(meta, norm_key, provider_mode)
+                unavailable = self._unavailable_weather(meta, norm_key, provider_mode)
+                return self._cache_weather(
+                    norm_key,
+                    self._combine_official_warnings(unavailable, warnings),
+                    provider_mode
+                )
 
             res = {
                 "temp_minima_c": temp_min,
                 "precipitacion_mm": precip,
-                "nivel_aviso_senamhi": nivel_aviso,
-                "codigo_evento_senamhi": self._normalize_code(codigo_evento),
-                "evento_nombre": evento_nombre,
-                "fuente": fuente,
+                "nivel_aviso_senamhi": warnings["nivel_aviso_senamhi"],
+                "codigo_evento_senamhi": warnings["codigo_evento_senamhi"],
+                "evento_nombre": warnings["evento_nombre"],
+                "fuente": "API Oficial SENAMHI (Región La Libertad)",
                 "estacion_id": station_id,
-                "ubigeo": ubigeo,
+                "ubigeo": station_ubigeo,
                 "disponible": temp_min is not None and precip is not None
             }
             return self._cache_weather(norm_key, res, provider_mode)
 
-        except Exception as e:
-            logger.warning(f"Error consultando SENAMHI para {norm_key}: {e}. Intentando Open-Meteo satelital.")
+        except (requests.RequestException, ValueError, TypeError, KeyError) as e:
+            logger.warning(
+                f"Error consultando SENAMHI para {norm_key}: {e}. "
+                "Intentando Open-Meteo con las coordenadas de la base."
+            )
             open_meteo_res = self._fetch_open_meteo(meta["lat"], meta["lon"], meta["estacion_id"], meta["ubigeo"])
             if open_meteo_res:
+                open_meteo_res = self._combine_official_warnings(
+                    open_meteo_res, warnings
+                )
                 return self._cache_weather(norm_key, open_meteo_res, provider_mode)
 
-            return self._unavailable_weather(meta, norm_key, provider_mode)
+            unavailable = self._unavailable_weather(meta, norm_key, provider_mode)
+            return self._cache_weather(
+                norm_key,
+                self._combine_official_warnings(unavailable, warnings),
+                provider_mode
+            )
 
     def _unavailable_weather(
         self, meta: Dict[str, Any], base_key: str, provider_mode: str
